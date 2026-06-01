@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgis/postgis:15-3.3-alpine
+    container_name: resquegrid-db
+    environment:
+      - POSTGRES_DB=resquegrid
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - resquegrid-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d resquegrid"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - resquegrid-network
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: resquegrid-app
+    ports:
+      - "8081:8081"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/resquegrid
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=postgres
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: on-failure
+    networks:
+      - resquegrid-network
+
+volumes:
+  resquegrid-db-data:
+
+networks:
+  resquegrid-network:
+    driver: bridge

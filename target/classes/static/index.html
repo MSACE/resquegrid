@@ -1,0 +1,2217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ResqueGrid | Live Emergency Response Command Console</title>
+    
+    <!-- Modern Typography & Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Plus+Jakarta+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Leaflet.js Map CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    
+    <!-- Leaflet Routing Machine CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css" />
+    
+    <style>
+        :root {
+            --bg-obsidian: #060913;
+            --panel-glass: rgba(10, 16, 35, 0.75);
+            --border-glow: rgba(59, 130, 246, 0.2);
+            --text-primary: #f3f4f6;
+            --text-secondary: #9ca3af;
+            
+            /* Curated Urgency Colors */
+            --color-critical: #ef4444;
+            --color-critical-gradient: linear-gradient(135deg, #ef4444, #f43f5e);
+            --color-high: #f59e0b;
+            --color-high-gradient: linear-gradient(135deg, #f59e0b, #d97706);
+            --color-medium: #06b6d4;
+            --color-medium-gradient: linear-gradient(135deg, #06b6d4, #0891b2);
+            --color-low: #10b981;
+            --color-low-gradient: linear-gradient(135deg, #10b981, #059669);
+            
+            /* Responder Colors */
+            --color-responder: #3b82f6;
+            --color-available: #10b981;
+            --color-busy: #f59e0b;
+            --color-offline: #6b7280;
+
+            --accent-blue: #3b82f6;
+            --accent-glowing: #60a5fa;
+            --accent-gradient: linear-gradient(135deg, #3b82f6, #6366f1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-obsidian);
+            color: var(--text-primary);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header Console */
+        header {
+            background: rgba(8, 12, 28, 0.9);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+        }
+
+        .logo-section {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .logo-icon {
+            font-size: 1.75rem;
+            background: var(--accent-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 10px rgba(59, 130, 246, 0.5));
+            animation: pulse-glow 2s infinite ease-in-out;
+        }
+
+        .logo-title {
+            font-family: 'Outfit', sans-serif;
+            font-weight: 800;
+            font-size: 1.5rem;
+            letter-spacing: 0.5px;
+            background: linear-gradient(to right, #ffffff, #93c5fd);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .system-status {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        .status-badge {
+            background: rgba(16, 185, 129, 0.15);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            color: #34d399;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            background-color: #10b981;
+            border-radius: 50%;
+            display: inline-block;
+            box-shadow: 0 0 8px #10b981;
+            animation: pulse-glow 1.5s infinite;
+        }
+
+        .active-counter {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .active-counter span {
+            color: var(--accent-glowing);
+            font-weight: 700;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        /* Real-time WebSockets Live Alert Toast */
+        .event-toast {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(239, 68, 68, 0.95);
+            color: white;
+            padding: 0.85rem 1.25rem;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            box-shadow: 0 10px 25px rgba(239, 68, 68, 0.4);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+            transform: translateY(-50px);
+            opacity: 0;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .event-toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        .event-toast.responder-toast {
+            background: rgba(16, 185, 129, 0.95);
+            box-shadow: 0 10px 25px rgba(16, 185, 129, 0.4);
+        }
+
+        /* Grid Layout */
+        .console-body {
+            display: flex;
+            flex: 1;
+            position: relative;
+        }
+
+        /* Sidebar Glassmorphic */
+        .sidebar {
+            width: 440px;
+            background: var(--panel-glass);
+            border-right: 1px solid var(--border-glow);
+            box-shadow: 10px 0 30px rgba(0, 0, 0, 0.5);
+            z-index: 90;
+            backdrop-filter: blur(20px);
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            transition: all 0.3s ease;
+        }
+
+        /* Custom Scrollbar for Sidebar */
+        .sidebar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .sidebar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .sidebar::-webkit-scrollbar-thumb {
+            background: rgba(59, 130, 246, 0.2);
+            border-radius: 3px;
+        }
+        .sidebar::-webkit-scrollbar-thumb:hover {
+            background: rgba(59, 130, 246, 0.4);
+        }
+
+        /* Form Tabs switcher */
+        .tab-switcher {
+            display: flex;
+            background: rgba(17, 24, 39, 0.6);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .tab-btn {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            font-family: 'Outfit', sans-serif;
+            font-weight: 600;
+            font-size: 0.85rem;
+            padding: 0.85rem 0.5rem;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            text-align: center;
+            border-bottom: 2px solid transparent;
+        }
+
+        .tab-btn:hover {
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .tab-btn.active {
+            color: var(--accent-glowing);
+            border-bottom-color: var(--accent-blue);
+            background: rgba(59, 130, 246, 0.05);
+        }
+
+        .sidebar-section {
+            padding: 1.5rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .section-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: #ffffff;
+        }
+
+        .section-title i {
+            color: var(--accent-glowing);
+        }
+
+        /* Forms Styling */
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        label {
+            display: block;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 0.35rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            background: rgba(17, 24, 39, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            color: var(--text-primary);
+            padding: 0.65rem 0.85rem;
+            font-family: inherit;
+            font-size: 0.875rem;
+            transition: all 0.3s ease;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 10px rgba(59, 130, 246, 0.25);
+            background: rgba(17, 24, 39, 0.95);
+        }
+
+        textarea {
+            resize: none;
+            height: 70px;
+        }
+
+        /* Action Buttons */
+        .btn {
+            width: 100%;
+            background: var(--accent-gradient);
+            color: #ffffff;
+            border: none;
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 0.5rem;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+        }
+
+        .btn::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -50%;
+            width: 200%;
+            height: 100%;
+            background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.15), transparent);
+            transform: skewX(-25deg);
+            transition: 0.75s;
+        }
+
+        .btn:hover::after {
+            left: 120%;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(59, 130, 246, 0.5);
+            filter: brightness(1.1);
+        }
+
+        .btn:active {
+            transform: translateY(1px);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: none;
+            color: var(--text-primary);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.2);
+            box-shadow: none;
+        }
+
+        /* Filter Controls Styling */
+        .filter-controls {
+            margin-top: 0.75rem;
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .search-box-wrapper {
+            position: relative;
+            flex: 1;
+        }
+
+        .search-box-wrapper i {
+            position: absolute;
+            left: 12px;
+            top: 10px;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .search-input {
+            padding-left: 2rem;
+            font-size: 0.75rem;
+            height: 32px;
+        }
+
+        /* Live Feed List */
+        .feed-header-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+
+        .feed-toggle-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            color: var(--text-secondary);
+            font-size: 0.7rem;
+            padding: 0.2rem 0.5rem;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .feed-toggle-btn.active {
+            color: var(--accent-glowing);
+            background: rgba(59, 130, 246, 0.15);
+            border-color: rgba(59, 130, 246, 0.3);
+        }
+
+        .incident-feed {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            max-height: 300px;
+            overflow-y: auto;
+            padding-right: 0.25rem;
+        }
+
+        .incident-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-left: 4px solid var(--accent-blue);
+            border-radius: 8px;
+            padding: 0.85rem 1rem;
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+        }
+
+        .incident-card:hover, .incident-card.selected {
+            background: rgba(255, 255, 255, 0.04);
+            border-color: rgba(255, 255, 255, 0.1);
+            transform: scale(1.02);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.25);
+        }
+
+        .incident-card.selected {
+            background: rgba(59, 130, 246, 0.05);
+            border-color: rgba(59, 130, 246, 0.3);
+        }
+
+        .incident-card.critical { border-left-color: var(--color-critical); }
+        .incident-card.high { border-left-color: var(--color-high); }
+        .incident-card.medium { border-left-color: var(--color-medium); }
+        .incident-card.low { border-left-color: var(--color-low); }
+        
+        /* Responder Card specific */
+        .incident-card.ambulance { border-left-color: var(--color-available); }
+        .incident-card.fire_engine { border-left-color: var(--color-busy); }
+        .incident-card.police { border-left-color: #a855f7; }
+        .incident-card.volunteer { border-left-color: #06b6d4; }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.35rem;
+        }
+
+        .card-name {
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: #ffffff;
+        }
+
+        .card-urgency {
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            padding: 0.15rem 0.5rem;
+            border-radius: 4px;
+            letter-spacing: 0.5px;
+        }
+
+        .card-urgency.critical { background: rgba(239, 68, 68, 0.15); color: var(--color-critical); }
+        .card-urgency.high { background: rgba(245, 158, 11, 0.15); color: var(--color-high); }
+        .card-urgency.medium { background: rgba(6, 182, 212, 0.15); color: var(--color-medium); }
+        .card-urgency.low { background: rgba(16, 185, 129, 0.15); color: var(--color-low); }
+
+        .card-urgency.available { background: rgba(16, 185, 129, 0.15); color: var(--color-available); }
+        .card-urgency.busy { background: rgba(245, 158, 11, 0.15); color: var(--color-busy); }
+        .card-urgency.offline { background: rgba(107, 114, 128, 0.15); color: var(--color-offline); }
+
+        .card-desc {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+            line-height: 1.35;
+        }
+
+        .card-footer {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        .card-phone {
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+
+        .card-loc {
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+            color: var(--accent-glowing);
+        }
+
+        /* Map Panel */
+        #map {
+            flex: 1;
+            height: 100%;
+            z-index: 10;
+        }
+
+        /* Toggle Button Container on Map */
+        .map-toggle-container {
+            position: absolute;
+            top: 20px;
+            left: 70px;
+            z-index: 1000;
+            display: flex;
+            gap: 10px;
+        }
+
+        .map-badge-btn {
+            background: rgba(10, 16, 35, 0.9);
+            border: 1px solid var(--border-glow);
+            color: var(--text-primary);
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 600;
+            font-size: 0.8rem;
+            cursor: pointer;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .map-badge-btn:hover, .map-badge-btn.active {
+            border-color: var(--accent-blue);
+            color: var(--accent-glowing);
+            background: rgba(59, 130, 246, 0.15);
+            box-shadow: 0 4px 20px rgba(59, 130, 246, 0.4);
+        }
+
+        /* SMS Broadcast Hub Terminal on Bottom-Right */
+        .sms-terminal {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            width: 380px;
+            height: 200px;
+            background: rgba(6, 9, 19, 0.92);
+            border: 1px solid rgba(59, 130, 246, 0.25);
+            border-radius: 12px;
+            z-index: 1000;
+            backdrop-filter: blur(15px);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .sms-terminal.minimized {
+            height: 40px;
+            width: 220px;
+        }
+
+        .terminal-header {
+            background: rgba(10, 16, 35, 0.95);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 0.5rem 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .terminal-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            color: var(--accent-glowing);
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+
+        .terminal-controls {
+            display: flex;
+            gap: 0.5rem;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        .terminal-body {
+            flex: 1;
+            padding: 0.75rem 1rem;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 0.7rem;
+            line-height: 1.4;
+            color: #34d399;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .sms-log-item {
+            border-bottom: 1px dashed rgba(52, 211, 153, 0.15);
+            padding-bottom: 0.35rem;
+        }
+
+        .sms-time {
+            color: #60a5fa;
+            margin-right: 0.35rem;
+        }
+
+        /* Custom Leaflet Styling */
+        .leaflet-popup-content-wrapper {
+            background: rgba(10, 16, 35, 0.95) !important;
+            border: 1px solid var(--border-glow) !important;
+            color: var(--text-primary) !important;
+            backdrop-filter: blur(10px);
+            border-radius: 12px !important;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5) !important;
+            font-family: inherit;
+        }
+
+        .leaflet-popup-tip {
+            background: rgba(10, 16, 35, 0.95) !important;
+            border: 1px solid var(--border-glow) !important;
+        }
+
+        .leaflet-popup-content h3 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1rem;
+            font-weight: 600;
+            color: #ffffff;
+            margin-bottom: 0.35rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 0.35rem;
+        }
+
+        .leaflet-popup-content p {
+            font-size: 0.8rem;
+            margin: 0.25rem 0;
+            color: var(--text-secondary);
+        }
+
+        .leaflet-popup-content strong {
+            color: #ffffff;
+        }
+
+        .leaflet-routing-container {
+            display: none !important;
+        }
+
+        /* Glowing Marker Animation Classes */
+        .map-marker {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            border: 2px solid #ffffff;
+            position: relative;
+        }
+
+        .map-marker::after {
+            content: '';
+            width: 32px;
+            height: 32px;
+            position: absolute;
+            top: -11px;
+            left: -11px;
+            border-radius: 50%;
+            box-shadow: 0 0 10px currentColor;
+            opacity: 0.8;
+            animation: pulse-ring 1.5s infinite cubic-bezier(0.215, 0.610, 0.355, 1);
+        }
+
+        .marker-critical { background-color: var(--color-critical); color: var(--color-critical); }
+        .marker-high { background-color: var(--color-high); color: var(--color-high); }
+        .marker-medium { background-color: var(--color-medium); color: var(--color-medium); }
+        .marker-low { background-color: var(--color-low); color: var(--color-low); }
+
+        .temp-report-marker {
+            background-color: var(--accent-glowing);
+            color: var(--accent-glowing);
+        }
+
+        /* Responder Leaflet Marker */
+        .map-responder-marker {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background-color: #111827;
+            border: 2px solid var(--color-responder);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            box-shadow: 0 0 12px var(--color-responder);
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .map-responder-marker.status-available { border-color: var(--color-available); box-shadow: 0 0 12px rgba(16, 185, 129, 0.5); }
+        .map-responder-marker.status-busy { border-color: var(--color-busy); box-shadow: 0 0 12px rgba(245, 158, 11, 0.5); }
+        .map-responder-marker.status-offline { border-color: var(--color-offline); box-shadow: none; filter: grayscale(1); }
+
+        /* Animated Dispatch Polyline (Driving Route) */
+        .dispatch-line {
+            stroke-dasharray: 10, 10;
+            animation: dash-movement 1.5s linear infinite;
+        }
+
+        @keyframes dash-movement {
+            to {
+                stroke-dashoffset: -20;
+            }
+        }
+
+        .scan-overlay-active {
+            animation: pulse-scan 2s infinite ease-in-out;
+        }
+
+        /* Animations */
+        @keyframes pulse-ring {
+            0% {
+                transform: scale(0.35);
+                opacity: 1;
+            }
+            100% {
+                transform: scale(1.3);
+                opacity: 0;
+            }
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% {
+                opacity: 0.8;
+                filter: drop-shadow(0 0 5px rgba(59, 130, 246, 0.4));
+            }
+            50% {
+                opacity: 1;
+                filter: drop-shadow(0 0 15px rgba(59, 130, 246, 0.8));
+            }
+        }
+
+        @keyframes pulse-scan {
+            0%, 100% {
+                fill-opacity: 0.15;
+                stroke-opacity: 0.4;
+            }
+            50% {
+                fill-opacity: 0.25;
+                stroke-opacity: 0.8;
+            }
+        }
+
+        .info-tip {
+            background: rgba(59, 130, 246, 0.08);
+            border: 1px dashed rgba(59, 130, 246, 0.3);
+            border-radius: 8px;
+            padding: 0.65rem 0.85rem;
+            font-size: 0.75rem;
+            line-height: 1.4;
+            color: #93c5fd;
+            display: flex;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
+
+        .info-tip i {
+            margin-top: 0.15rem;
+        }
+
+        @media (max-width: 768px) {
+            .console-body {
+                flex-direction: column;
+            }
+            .sidebar {
+                width: 100%;
+                height: 50vh;
+            }
+            #map {
+                height: 50vh;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Real-time WebSockets Live Alert Toast -->
+    <div id="live-toast" class="event-toast">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+        <span id="toast-text">Real-time distress node received!</span>
+    </div>
+
+    <!-- Header Console -->
+    <header>
+        <div class="logo-section">
+            <i class="fa-solid fa-satellite-dish logo-icon"></i>
+            <div class="logo-title">ResqueGrid</div>
+        </div>
+        <div class="system-status">
+            <div class="status-badge">
+                <span class="status-dot"></span> COORD MATRIX SYNCED (WS)
+            </div>
+            <div class="active-counter">
+                Distress: <span id="incident-count">0</span> | Units: <span id="responder-count" style="color: var(--color-available);">0</span>
+            </div>
+        </div>
+    </header>
+
+    <div class="console-body">
+        <!-- Sidebar Panel -->
+        <div class="sidebar">
+            
+            <!-- Tab Switcher -->
+            <div class="tab-switcher">
+                <button class="tab-btn active" id="tab-distress" onclick="switchFormTab('distress')">
+                    <i class="fa-solid fa-bell-slash"></i> Raise Distress
+                </button>
+                <button class="tab-btn" id="tab-responder" onclick="switchFormTab('responder')">
+                    <i class="fa-solid fa-truck-medical"></i> Register Unit
+                </button>
+            </div>
+
+            <!-- Section 1A: Raise Alert Form -->
+            <div class="sidebar-section" id="form-container-distress">
+                <div class="section-title">
+                    <i class="fa-solid fa-triangle-exclamation"></i> Broadcast Distress Node
+                </div>
+                
+                <form id="raise-form">
+                    <div class="form-group">
+                        <label for="citizenName">Citizen Name</label>
+                        <input type="text" id="citizenName" placeholder="Enter Full Name" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="phoneNumber">Phone Number</label>
+                        <input type="tel" id="phoneNumber" placeholder="e.g. +91 9876543210" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="description">Distress Description</label>
+                        <textarea id="description" placeholder="Specify emergency situation details..." required></textarea>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="urgencyLevel">Urgency</label>
+                            <select id="urgencyLevel" required>
+                                <option value="LOW">LOW</option>
+                                <option value="MEDIUM" selected>MEDIUM</option>
+                                <option value="HIGH">HIGH</option>
+                                <option value="CRITICAL">CRITICAL</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>&nbsp;</label>
+                            <div class="info-tip" style="padding: 0.35rem; font-size: 0.65rem;">
+                                <i class="fa-solid fa-circle-info"></i> Click map to auto-fill Lat/Lon
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="latitude">Latitude</label>
+                            <input type="number" step="any" id="latitude" placeholder="e.g. 12.9716" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="longitude">Longitude</label>
+                            <input type="number" step="any" id="longitude" placeholder="e.g. 77.5946" required>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn" id="submit-alert-btn">
+                        <i class="fa-solid fa-triangle-exclamation"></i> Broadcast Alert Node
+                    </button>
+                </form>
+            </div>
+
+            <!-- Section 1B: Register Responder Form -->
+            <div class="sidebar-section" id="form-container-responder" style="display: none;">
+                <div class="section-title">
+                    <i class="fa-solid fa-truck-shield"></i> Register Rescue Unit
+                </div>
+                
+                <form id="responder-form">
+                    <div class="form-group">
+                        <label for="responderName">Unit Call Sign / Name</label>
+                        <input type="text" id="responderName" placeholder="e.g. AMBULANCE UNIT A" required>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="responderType">Type</label>
+                            <select id="responderType" required>
+                                <option value="AMBULANCE">AMBULANCE</option>
+                                <option value="FIRE_ENGINE">FIRE ENGINE</option>
+                                <option value="POLICE">POLICE</option>
+                                <option value="VOLUNTEER">VOLUNTEER</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="responderStatus">Initial Status</label>
+                            <select id="responderStatus" required>
+                                <option value="AVAILABLE" selected>AVAILABLE</option>
+                                <option value="BUSY">BUSY</option>
+                                <option value="OFFLINE">OFFLINE</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- NEW: Custom Patrol Radius for Automated Sector Dispatch -->
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="coverageRadius">Patrol Radius (KM)</label>
+                            <input type="number" step="any" id="coverageRadius" value="30.0" min="0.1" required>
+                        </div>
+                        <div class="form-group">
+                            <label>&nbsp;</label>
+                            <div class="info-tip" style="padding: 0.35rem; font-size: 0.65rem;">
+                                <i class="fa-solid fa-satellite"></i> Automatic K-NN dispatch sector
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="respLatitude">Latitude</label>
+                            <input type="number" step="any" id="respLatitude" placeholder="Click map to fill" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="respLongitude">Longitude</label>
+                            <input type="number" step="any" id="respLongitude" placeholder="Click map to fill" required>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn" id="submit-responder-btn" style="background: linear-gradient(135deg, #10b981, #059669); box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);">
+                        <i class="fa-solid fa-circle-check"></i> Register Rescue Unit
+                    </button>
+                </form>
+            </div>
+
+            <!-- Section 2: Sector Scan -->
+            <div class="sidebar-section">
+                <div class="section-title">
+                    <i class="fa-solid fa-radar"></i> Sector Query Scanner
+                </div>
+                
+                <div class="form-row" style="margin-bottom: 1rem;">
+                    <div class="form-group">
+                        <label for="scanRadius">Scan Radius (KM)</label>
+                        <input type="number" step="any" id="scanRadius" value="5" min="0.1">
+                    </div>
+                    <div class="form-group">
+                        <label>&nbsp;</label>
+                        <button type="button" class="btn btn-secondary" id="btn-scan" style="height: 38px;">
+                            <i class="fa-solid fa-crosshairs"></i> Run Scan
+                        </button>
+                    </div>
+                </div>
+                
+                <button type="button" class="btn btn-secondary" id="btn-clear-scan" style="display: none; font-size: 0.8rem; padding: 0.4rem;">
+                    <i class="fa-solid fa-xmark"></i> Clear Scan Filter
+                </button>
+            </div>
+
+            <!-- Section 3: Live Logs Feed -->
+            <div class="sidebar-section" style="flex: 1; border-bottom: none;">
+                <div class="feed-header-actions">
+                    <div class="section-title" style="margin-bottom: 0;">
+                        <i class="fa-solid fa-wave-square"></i> Live Dispatch Console
+                    </div>
+                    <div>
+                        <button class="feed-toggle-btn active" id="feed-toggle-distress">Incidents</button>
+                        <button class="feed-toggle-btn" id="feed-toggle-responders">Units</button>
+                    </div>
+                </div>
+
+                <!-- Distress Search and Prioritization Filter Board -->
+                <div class="filter-controls" id="feed-filters-distress">
+                    <div class="search-box-wrapper">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input type="text" class="search-input" id="search-incidents" placeholder="Search by name or description..." oninput="applyFilters()">
+                    </div>
+                    <select id="urgency-filter" style="width: 110px; height: 32px; font-size: 0.75rem; padding: 0 0.5rem;" onchange="applyFilters()">
+                        <option value="ALL">ALL URGENCY</option>
+                        <option value="CRITICAL">CRITICAL</option>
+                        <option value="HIGH">HIGH</option>
+                        <option value="MEDIUM">MEDIUM</option>
+                        <option value="LOW">LOW</option>
+                    </select>
+                </div>
+                
+                <div class="incident-feed" id="logs-container" style="margin-top: 0.75rem;">
+                    <div style="text-align: center; color: var(--text-secondary); padding: 2rem 0; font-size: 0.85rem;">
+                        <i class="fa-solid fa-circle-notch fa-spin" style="margin-bottom: 0.5rem; font-size: 1.25rem;"></i><br>
+                        Connecting to coordination matrix...
+                    </div>
+                </div>
+            </div>
+            
+        </div>
+
+        <!-- Right Panel - Interactive Map -->
+        <div style="flex: 1; position: relative;">
+            <div id="map"></div>
+            
+            <!-- Dynamic Heatmap Layer Toggle & Patrol Circles Toggle -->
+            <div class="map-toggle-container">
+                <button class="map-badge-btn" id="btn-toggle-heatmap">
+                    <i class="fa-solid fa-fire-flame-curved"></i> Hazard Heatmap: OFF
+                </button>
+                <button class="map-badge-btn" id="btn-toggle-patrol">
+                    <i class="fa-solid fa-satellite-dish"></i> Patrol Circles: OFF
+                </button>
+            </div>
+
+            <!-- SMS Broadcast Notification Terminal Hub -->
+            <div class="sms-terminal minimized" id="sms-hub">
+                <div class="terminal-header" onclick="toggleSmsTerminal()">
+                    <div class="terminal-title">
+                        <i class="fa-solid fa-tower-broadcast"></i> Citizen SMS Broadcast Center
+                    </div>
+                    <div class="terminal-controls">
+                        <i class="fa-solid fa-window-minimize" id="sms-toggle-icon"></i>
+                    </div>
+                </div>
+                <div class="terminal-body" id="sms-terminal-body">
+                    <div class="sms-log-item">
+                        <span class="sms-time">[SYSTEM INITIALIZED]</span> Broadcast relay node is online. Standing by for incident triggers...
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leaflet.js JavaScript -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    
+    <!-- Leaflet Routing Machine JavaScript -->
+    <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
+
+    <!-- Leaflet Heatmap Plugin -->
+    <script src="https://cdn.jsdelivr.net/npm/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+
+    <script>
+        const API_BASE = '/api/v1/emergency';
+        const API_RESPONDERS = '/api/v1/emergency/responders';
+
+        const DEFAULT_LAT = 12.9716;
+        const DEFAULT_LON = 77.5946;
+
+        let map;
+        let distressMarkersGroup;
+        let responderMarkersGroup;
+        let polylineGroup;
+        let patrolCirclesGroup;
+        let heatmapLayer = null; 
+        let heatmapActive = false;
+        let patrolCirclesActive = false;
+        
+        let tempMarker = null;
+        let scanCircle = null;
+        let routingControl = null; 
+        
+        let allIncidents = [];
+        let allResponders = [];
+        
+        let filteredIncidents = null; 
+        let currentFeedView = 'distress'; 
+        let selectedIncidentId = null;
+
+        // Audio notification synthesizer (Web Audio API)
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playPingSound(frequency = 587.33, duration = 0.4) {
+            try {
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(frequency, audioCtx.currentTime);
+                
+                gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (e) {
+                console.log("Audio play suppressed by browser policy.", e);
+            }
+        }
+
+        // Display beautiful live event toast notification
+        function triggerEventToast(text, type = 'distress') {
+            const toast = document.getElementById('live-toast');
+            const toastText = document.getElementById('toast-text');
+            
+            toastText.textContent = text;
+            
+            if (type === 'responder') {
+                toast.classList.add('responder-toast');
+                toast.innerHTML = `<i class="fa-solid fa-truck-shield"></i> <span>${text}</span>`;
+            } else {
+                toast.classList.remove('responder-toast');
+                toast.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> <span>${text}</span>`;
+            }
+
+            toast.classList.add('show');
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 4000);
+        }
+
+        // Log SMS broadcasts inside citizen communication terminal
+        function logSmsBroadcast(citizenName, phoneNumber, message) {
+            const body = document.getElementById('sms-terminal-body');
+            const time = new Date().toLocaleTimeString();
+            
+            const logItem = document.createElement('div');
+            logItem.className = 'sms-log-item';
+            logItem.innerHTML = `
+                <span class="sms-time">[${time}]</span> 
+                SMS sent to <strong>${escapeHtml(citizenName)} (${escapeHtml(phoneNumber)})</strong>:<br>
+                <span style="color: #34d399; font-style: italic;">"${escapeHtml(message)}"</span>
+            `;
+
+            body.appendChild(logItem);
+            body.scrollTop = body.scrollHeight; 
+
+            const terminal = document.getElementById('sms-hub');
+            if (terminal.classList.contains('minimized')) {
+                toggleSmsTerminal();
+            }
+        }
+
+        // Toggle SMS Terminal size
+        function toggleSmsTerminal() {
+            const terminal = document.getElementById('sms-hub');
+            const icon = document.getElementById('sms-toggle-icon');
+            if (terminal.classList.contains('minimized')) {
+                terminal.classList.remove('minimized');
+                icon.className = 'fa-solid fa-window-minimize';
+            } else {
+                terminal.classList.add('minimized');
+                icon.className = 'fa-solid fa-window-maximize';
+            }
+        }
+
+        // Initialize WebSockets matrix link
+        let socket;
+        function connectWebSocket() {
+            const proto = window.location.protocol === 'https:' ? 'wss' : 'ws';
+            const host = window.location.host || 'localhost:8080';
+            const wsUrl = `${proto}://${host}/ws/emergency`;
+            
+            socket = new WebSocket(wsUrl);
+            
+            socket.onopen = () => {
+                console.log("⚡ Real-time emergency coordination WebSocket synchronized.");
+            };
+            
+            socket.onmessage = (event) => {
+                try {
+                    const evt = JSON.parse(event.data);
+                    
+                    if (evt.eventType === 'NEW_DISTRESS') {
+                        playPingSound(880.0, 0.15); 
+                        setTimeout(() => playPingSound(587.33, 0.35), 120); 
+                        
+                        const distress = evt.data;
+                        const coords = distress.location.coordinates;
+                        
+                        triggerEventToast(`CRITICAL: Real-time alert broadcast from ${distress.citizenName}!`);
+                        
+                        logSmsBroadcast(
+                            distress.citizenName, 
+                            distress.phoneNumber, 
+                            `ResqueGrid Alert: Emergency coordinates received in sectors. Help is being coordinated.`
+                        );
+
+                        const pulseRing = L.circle([coords[1], coords[0]], {
+                            radius: 350,
+                            color: '#ef4444',
+                            weight: 3.5,
+                            fillColor: '#ef4444',
+                            fillOpacity: 0.25,
+                            className: 'scan-overlay-active'
+                        }).addTo(map);
+                        
+                        setTimeout(() => map.removeLayer(pulseRing), 4000);
+                        fetchGridData();
+                    } else if (evt.eventType === 'AUTO_DISPATCH') {
+                        // NEW: Autonomous Dispatch WebSocket Event Handler!
+                        // Play urgent alert siren sound
+                        playPingSound(987.77, 0.2); // B5
+                        setTimeout(() => playPingSound(1318.51, 0.4), 150); // E6
+                        
+                        const distress = evt.data.distress;
+                        const responder = evt.data.responder;
+                        
+                        const distCoords = distress.location.coordinates;
+                        const respCoords = responder.location.coordinates;
+                        
+                        triggerEventToast(`AUTO-DISPATCH ACTIVE: ${responder.name} dispatched to ${distress.citizenName}!`, 'responder');
+                        
+                        // Draw shockwave circular visual alert on map
+                        const pulseRing = L.circle([distCoords[1], distCoords[0]], {
+                            radius: 400,
+                            color: '#ef4444',
+                            weight: 4,
+                            fillColor: '#ef4444',
+                            fillOpacity: 0.3,
+                            className: 'scan-overlay-active'
+                        }).addTo(map);
+                        setTimeout(() => map.removeLayer(pulseRing), 4500);
+
+                        // Trigger street routing automatically!
+                        setTimeout(() => {
+                            triggerDispatchRouting(distress.id, distCoords[1], distCoords[0], responder);
+                        }, 500);
+
+                        // Reload data to show updated busy state
+                        fetchGridData();
+
+                    } else if (evt.eventType === 'NEW_RESPONDER') {
+                        playPingSound(659.25, 0.1); 
+                        setTimeout(() => playPingSound(783.99, 0.25), 100); 
+                        
+                        const responder = evt.data;
+                        const coords = responder.location.coordinates;
+                        
+                        triggerEventToast(`DISPATCH: Rescue unit ${responder.name} registered on grid.`, 'responder');
+                        
+                        const pulseRing = L.circle([coords[1], coords[0]], {
+                            radius: 200,
+                            color: '#10b981',
+                            weight: 3,
+                            fillColor: '#10b981',
+                            fillOpacity: 0.15,
+                            className: 'scan-overlay-active'
+                        }).addTo(map);
+                        
+                        setTimeout(() => map.removeLayer(pulseRing), 4000);
+                        fetchGridData();
+                    }
+                } catch (e) {
+                    console.error("Error parsing WebSocket sync payload", e);
+                }
+            };
+            
+            socket.onclose = () => {
+                console.log("WebSocket socket dropped. Reconnecting coordination link in 5s...");
+                setTimeout(connectWebSocket, 5000);
+            };
+        }
+
+        // Tab Form switcher
+        function switchFormTab(tabName) {
+            playPingSound(700.0, 0.05);
+            if (tabName === 'distress') {
+                document.getElementById('tab-distress').classList.add('active');
+                document.getElementById('tab-responder').classList.remove('active');
+                document.getElementById('form-container-distress').style.display = 'block';
+                document.getElementById('form-container-responder').style.display = 'none';
+            } else {
+                document.getElementById('tab-distress').classList.remove('active');
+                document.getElementById('tab-responder').classList.add('active');
+                document.getElementById('form-container-distress').style.display = 'none';
+                document.getElementById('form-container-responder').style.display = 'block';
+            }
+        }
+
+        // Initialize Map Console
+        function initMap() {
+            const darkTiles = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+                subdomains: 'abcd',
+                maxZoom: 20
+            });
+
+            map = L.map('map', {
+                center: [DEFAULT_LAT, DEFAULT_LON],
+                zoom: 13,
+                layers: [darkTiles]
+            });
+
+            distressMarkersGroup = L.layerGroup().addTo(map);
+            responderMarkersGroup = L.layerGroup().addTo(map);
+            polylineGroup = L.layerGroup().addTo(map);
+            patrolCirclesGroup = L.layerGroup().addTo(map);
+
+            map.on('click', function(e) {
+                const lat = parseFloat(e.latlng.lat.toFixed(6));
+                const lon = parseFloat(e.latlng.lng.toFixed(6));
+                
+                document.getElementById('latitude').value = lat;
+                document.getElementById('longitude').value = lon;
+                document.getElementById('respLatitude').value = lat;
+                document.getElementById('respLongitude').value = lon;
+                
+                playPingSound(880.0, 0.08);
+
+                if (tempMarker) {
+                    map.removeLayer(tempMarker);
+                }
+                
+                const customIcon = L.divIcon({
+                    html: `<div class="map-marker temp-report-marker"></div>`,
+                    className: '',
+                    iconSize: [14, 14],
+                    iconAnchor: [7, 7]
+                });
+
+                tempMarker = L.marker([lat, lon], { icon: customIcon }).addTo(map);
+
+                // If currently registering a responder (i.e. tab is responder), draw a preview circle of their coverage radius!
+                const activeTab = document.getElementById('tab-responder').classList.contains('active');
+                if (activeTab) {
+                    const radiusKm = parseFloat(document.getElementById('coverageRadius').value) || 30.0;
+                    
+                    if (scanCircle) {
+                        map.removeLayer(scanCircle);
+                    }
+                    
+                    scanCircle = L.circle([lat, lon], {
+                        radius: radiusKm * 1000,
+                        color: '#10b981',
+                        weight: 1.5,
+                        fillColor: '#10b981',
+                        fillOpacity: 0.06,
+                        dashArray: '5, 10'
+                    }).addTo(map);
+                    
+                    tempMarker.bindPopup(`⚡ Unit Placement Selected<br>Preview Patrol Radius: ${radiusKm} KM`).openPopup();
+                } else {
+                    tempMarker.bindPopup("⚡ Registered Report Point Selected").openPopup();
+                }
+            });
+        }
+
+        // Convert DistressRequest objects and draw onto Map
+        function renderDistressMarkers() {
+            distressMarkersGroup.clearLayers();
+            
+            const listToRender = filteredIncidents !== null ? filteredIncidents : allIncidents;
+            
+            listToRender.forEach(req => {
+                const coordinates = req.location.coordinates;
+                const lon = coordinates[0];
+                const lat = coordinates[1];
+                
+                const urgencyLower = req.urgencyLevel.toLowerCase();
+                
+                const iconHtml = `<div class="map-marker marker-${urgencyLower}" style="color: var(--color-${urgencyLower})"></div>`;
+                
+                const customIcon = L.divIcon({
+                    html: iconHtml,
+                    className: '',
+                    iconSize: [14, 14],
+                    iconAnchor: [7, 7]
+                });
+
+                const marker = L.marker([lat, lon], { icon: customIcon });
+                
+                // Find if any responder is assigned to this distress
+                const assignedResp = allResponders.find(r => r.activeDistressId === req.id);
+                let popupContent = '';
+
+                if (assignedResp) {
+                    popupContent = `
+                        <div style="min-width: 210px; font-family: inherit;">
+                            <h3>${escapeHtml(req.citizenName)}</h3>
+                            <p><strong>Urgency:</strong> <span style="color: var(--color-${urgencyLower}); font-weight: 700; font-size: 0.75rem;">${req.urgencyLevel}</span></p>
+                            <p><strong>Assigned Unit:</strong> <span style="color:#34d399; font-weight: 700;">${escapeHtml(assignedResp.name)}</span></p>
+                            <p><strong>Contact:</strong> ${escapeHtml(req.phoneNumber)}</p>
+                            <p style="margin-top: 0.4rem; font-style: italic;">"${escapeHtml(req.description)}"</p>
+                            
+                            <div style="display:flex; flex-direction:column; gap:0.5rem; margin-top:0.75rem;">
+                                <button onclick="triggerDispatchRouting(${req.id}, ${lat}, ${lon}, {id:${assignedResp.id}, name:'${escapeHtml(assignedResp.name).replace(/'/g, "\\'")}', location:{coordinates:[${assignedResp.location.coordinates[0]},${assignedResp.location.coordinates[1]}]}})" 
+                                        style="background: var(--accent-gradient); border:none; color:white; padding: 0.35rem 0.65rem; border-radius: 4px; font-size:0.7rem; font-weight:700; cursor:pointer; width:100%;">
+                                    <i class="fa-solid fa-route"></i> Display Route Details
+                                </button>
+                                <button onclick="resolveDistressIncident(${assignedResp.id}, ${req.id})" 
+                                        style="background: linear-gradient(135deg, #ef4444, #f43f5e); border:none; color:white; padding: 0.35rem 0.65rem; border-radius: 4px; font-size:0.7rem; font-weight:700; cursor:pointer; width:100%;">
+                                    <i class="fa-solid fa-circle-check"></i> Resolve Incident
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    popupContent = `
+                        <div style="min-width: 210px;">
+                            <h3>${escapeHtml(req.citizenName)}</h3>
+                            <p><strong>Urgency:</strong> <span style="color: var(--color-${urgencyLower}); font-weight: 700; font-size: 0.75rem;">${req.urgencyLevel}</span></p>
+                            <p><strong>Contact:</strong> ${escapeHtml(req.phoneNumber)}</p>
+                            <p style="margin-top: 0.4rem; font-style: italic;">"${escapeHtml(req.description)}"</p>
+                            <button onclick="triggerDispatchRouting(${req.id}, ${lat}, ${lon})" style="margin-top: 0.75rem; background: var(--accent-gradient); border:none; color:white; padding: 0.35rem 0.65rem; border-radius: 4px; font-size:0.7rem; font-weight:700; cursor:pointer; width:100%;"><i class="fa-solid fa-map-location-dot"></i> Find Closest Responders</button>
+                        </div>
+                    `;
+                }
+                
+                marker.bindPopup(popupContent);
+                distressMarkersGroup.addLayer(marker);
+            });
+        }
+
+        // Render Responder Markers
+        function renderResponderMarkers() {
+            responderMarkersGroup.clearLayers();
+            patrolCirclesGroup.clearLayers();
+            
+            allResponders.forEach(resp => {
+                const coordinates = resp.location.coordinates;
+                const lon = coordinates[0];
+                const lat = coordinates[1];
+                
+                const statusLower = resp.status.toLowerCase();
+                const type = resp.responderType;
+                
+                let iconClass = 'fa-truck-medical'; 
+                if (type === 'FIRE_ENGINE') iconClass = 'fa-fire-extinguisher';
+                else if (type === 'POLICE') iconClass = 'fa-shield-halved';
+                else if (type === 'VOLUNTEER') iconClass = 'fa-handshake-angle';
+
+                const iconHtml = `
+                    <div class="map-responder-marker status-${statusLower}">
+                        <i class="fa-solid ${iconClass}"></i>
+                    </div>
+                `;
+                
+                const customIcon = L.divIcon({
+                    html: iconHtml,
+                    className: '',
+                    iconSize: [28, 28],
+                    iconAnchor: [14, 14]
+                });
+
+                const marker = L.marker([lat, lon], { icon: customIcon });
+
+                // Render persistent coverage circles if active
+                if (patrolCirclesActive) {
+                    let color = '#10b981'; // AVAILABLE
+                    if (resp.status === 'BUSY') color = '#f59e0b';
+                    else if (resp.status === 'OFFLINE') color = '#6b7280';
+
+                    L.circle([lat, lon], {
+                        radius: resp.coverageRadiusKm * 1000,
+                        color: color,
+                        weight: 1.5,
+                        fillColor: color,
+                        fillOpacity: 0.03,
+                        dashArray: '3, 6'
+                    }).addTo(patrolCirclesGroup);
+                }
+                
+                // Draw custom patrol/coverage sector circle around responder on click
+                marker.on('click', () => {
+                    playPingSound(700.0, 0.1);
+                    if (!patrolCirclesActive) {
+                        polylineGroup.clearLayers();
+                        
+                        const patrolCircle = L.circle([lat, lon], {
+                            radius: resp.coverageRadiusKm * 1000, // convert to meters
+                            color: '#10b981',
+                            weight: 1.5,
+                            fillColor: '#10b981',
+                            fillOpacity: 0.04,
+                            dashArray: '4, 8'
+                        }).addTo(polylineGroup);
+                        
+                        setTimeout(() => {
+                            map.removeLayer(patrolCircle);
+                        }, 5000);
+                    }
+                });
+
+                const popupContent = `
+                    <div style="min-width: 180px;">
+                        <h3>🚑 Rescue Unit Node</h3>
+                        <p><strong>Callsign:</strong> ${escapeHtml(resp.name)}</p>
+                        <p><strong>Type:</strong> ${type}</p>
+                        <p><strong>Status:</strong> <span class="card-urgency ${statusLower}">${resp.status}</span></p>
+                        <p><strong>Patrol Radius:</strong> ${resp.coverageRadiusKm} KM</p>
+                        <p style="font-size: 0.65rem; color: var(--text-secondary); margin-top: 0.5rem;">Coordinates: ${lat}, ${lon}</p>
+                    </div>
+                `;
+                
+                marker.bindPopup(popupContent);
+                responderMarkersGroup.addLayer(marker);
+            });
+        }
+
+        // Draw street-level routes and calculate driving navigation path (OSRM Routing)
+        async function triggerDispatchRouting(incidentId, distLat, distLon, prematchedResponder = null) {
+            polylineGroup.clearLayers();
+            if (routingControl) {
+                map.removeControl(routingControl);
+                routingControl = null;
+            }
+
+            selectedIncidentId = incidentId;
+            renderSidebarCards();
+
+            const distress = allIncidents.find(i => i.id === incidentId);
+            const name = distress ? distress.citizenName : "Citizen";
+            const phone = distress ? distress.phoneNumber : "Unknown";
+
+            try {
+                let closestResp = prematchedResponder;
+                let nearestResponders = [];
+
+                if (closestResp) {
+                    nearestResponders = [closestResp];
+                } else {
+                    const response = await fetch(`${API_RESPONDERS}/nearest?latitude=${distLat}&longitude=${distLon}&limit=3`);
+                    if (response.ok) {
+                        nearestResponders = await response.json();
+                        if (nearestResponders.length > 0) {
+                            closestResp = nearestResponders[0];
+                        }
+                    }
+                }
+                
+                if (!closestResp) {
+                    return;
+                }
+
+                const closestCoords = closestResp.location.coordinates;
+                const closestLon = closestCoords[0];
+                const closestLat = closestCoords[1];
+
+                routingControl = L.Routing.control({
+                    waypoints: [
+                        L.latLng(closestLat, closestLon), 
+                        L.latLng(distLat, distLon)       
+                    ],
+                    router: L.Routing.osrmv1({
+                        serviceUrl: 'https://router.project-osrm.org/route/v1' 
+                    }),
+                    lineOptions: {
+                        styles: [{ color: '#3b82f6', weight: 6, opacity: 0.8, className: 'dispatch-line' }]
+                    },
+                    createMarker: function() { return null; }, 
+                    addWaypoints: false,
+                    draggableWaypoints: false
+                }).addTo(map);
+
+                routingControl.on('routesfound', function(e) {
+                    const routes = e.routes;
+                    const summary = routes[0].summary;
+                    const distanceKm = (summary.totalDistance / 1000).toFixed(1);
+                    const timeMin = Math.round(summary.totalTime / 60);
+
+                    triggerEventToast(`STREET ROUTING ACTIVE: ${closestResp.name} driving route is secured. Distance: ${distanceKm} km. EST: ${timeMin} mins.`, 'responder');
+
+                    logSmsBroadcast(
+                        name, 
+                        phone, 
+                        `AUTO-DISPATCH ACTIVATED! Rescue unit ${closestResp.name} has been dispatched. They are ${distanceKm} km away. EST: ${timeMin} mins. Track: http://resquegrid.gov/track?id=${incidentId}`
+                    );
+
+                    const navPopupHtml = `
+                        <div style="min-width: 220px; font-family: inherit;">
+                            <h3 style="color:#60a5fa;"><i class="fa-solid fa-route"></i> Route Dispatch Active</h3>
+                            <p style="margin: 0.35rem 0;">Unit <strong>${escapeHtml(closestResp.name)}</strong> is assigned.</p>
+                            <p style="margin: 0.25rem 0;"><strong>Street Distance:</strong> ${distanceKm} km</p>
+                            <p style="margin: 0.25rem 0;"><strong>Est. Driving Time:</strong> ${timeMin} mins</p>
+                            <div style="display:flex; flex-direction:column; gap:0.5rem; margin-top:0.75rem;">
+                                <a href="https://www.google.com/maps/dir/?api=1&origin=${closestLat},${closestLon}&destination=${distLat},${distLon}&travelmode=driving" 
+                                   target="_blank" 
+                                   style="display: block; text-align: center; text-decoration: none; background: linear-gradient(135deg, #10b981, #059669); border:none; color:white; padding: 0.45rem; border-radius: 6px; font-size:0.75rem; font-weight:700; cursor:pointer; box-shadow: 0 4px 10px rgba(16, 185, 129, 0.4);">
+                                   <i class="fa-solid fa-location-arrow"></i> Navigate in Google Maps
+                                </a>
+                                <button onclick="resolveDistressIncident(${closestResp.id}, ${incidentId})" 
+                                        style="display: block; text-align: center; background: linear-gradient(135deg, #ef4444, #f43f5e); border:none; color:white; padding: 0.45rem; border-radius: 6px; font-size:0.75rem; font-weight:700; cursor:pointer; box-shadow: 0 4px 10px rgba(239, 68, 68, 0.4);">
+                                    <i class="fa-solid fa-circle-check"></i> Resolve Incident
+                                </button>
+                            </div>
+                        </div>
+                    `;
+
+                    L.popup()
+                        .setLatLng([distLat, distLon])
+                        .setContent(navPopupHtml)
+                        .openOn(map);
+                });
+
+                if (nearestResponders.length > 1) {
+                    for (let idx = 1; idx < nearestResponders.length; idx++) {
+                        const resp = nearestResponders[idx];
+                        const coords = resp.location.coordinates;
+                        const respLon = coords[0];
+                        const respLat = coords[1];
+
+                        const latlngs = [[distLat, distLon], [respLat, respLon]];
+                        const colors = ['#60a5fa', '#34d399', '#a855f7'];
+                        const color = colors[idx] || '#60a5fa';
+
+                        L.polyline(latlngs, {
+                            color: color,
+                            weight: 2,
+                            opacity: 0.5,
+                            dashArray: '5, 10'
+                        }).addTo(polylineGroup);
+                    }
+                }
+
+                const bounds = L.latLngBounds([distLat, distLon]);
+                nearestResponders.forEach(r => bounds.extend([r.location.coordinates[1], r.location.coordinates[0]]));
+                map.fitBounds(bounds, { padding: [100, 100] });
+                
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        function applyFilters() {
+            if (currentFeedView !== 'distress') return;
+            
+            const searchText = document.getElementById('search-incidents').value.toLowerCase().trim();
+            const urgencyVal = document.getElementById('urgency-filter').value;
+            
+            filteredIncidents = allIncidents.filter(inc => {
+                const matchesSearch = searchText === '' || 
+                                      inc.citizenName.toLowerCase().includes(searchText) || 
+                                      inc.description.toLowerCase().includes(searchText);
+                
+                const matchesUrgency = urgencyVal === 'ALL' || inc.urgencyLevel === urgencyVal;
+                
+                return matchesSearch && matchesUrgency;
+            });
+
+            renderDistressMarkers();
+            renderSidebarCards();
+        }
+
+        // Toggle Hazard Heatmap Layer overlay
+        document.getElementById('btn-toggle-heatmap').addEventListener('click', function() {
+            playPingSound(700.0, 0.08);
+            const btn = document.getElementById('btn-toggle-heatmap');
+            
+            if (heatmapActive) {
+                if (heatmapLayer) {
+                    map.removeLayer(heatmapLayer);
+                    heatmapLayer = null;
+                }
+                heatmapActive = false;
+                btn.classList.remove('active');
+                btn.innerHTML = `<i class="fa-solid fa-fire-flame-curved"></i> Hazard Heatmap: OFF`;
+            } else {
+                if (allIncidents.length === 0) {
+                    alert("No active distress nodes recorded in the matrix to construct heatmap profiles!");
+                    return;
+                }
+                
+                const heatPoints = allIncidents.map(inc => {
+                    const coords = inc.location.coordinates;
+                    const urgency = inc.urgencyLevel;
+                    
+                    let intensity = 0.3;
+                    if (urgency === 'CRITICAL') intensity = 1.0;
+                    else if (urgency === 'HIGH') intensity = 0.8;
+                    else if (urgency === 'MEDIUM') intensity = 0.5;
+
+                    return [coords[1], coords[0], intensity];
+                });
+
+                heatmapLayer = L.heatLayer(heatPoints, {
+                    radius: 35,
+                    blur: 15,
+                    maxZoom: 17,
+                    gradient: {0.4: 'blue', 0.6: 'lime', 0.8: 'orange', 1.0: 'red'}
+                }).addTo(map);
+
+                heatmapActive = true;
+                btn.classList.add('active');
+                btn.innerHTML = `<i class="fa-solid fa-fire-flame-curved"></i> Hazard Heatmap: ON`;
+            }
+        });
+
+        // Render Cards in Sidebar
+        function renderSidebarCards() {
+            const container = document.getElementById('logs-container');
+            
+            if (currentFeedView === 'distress') {
+                const listToRender = filteredIncidents !== null ? filteredIncidents : allIncidents;
+
+                if (listToRender.length === 0) {
+                    container.innerHTML = `
+                        <div style="text-align: center; color: var(--text-secondary); padding: 3rem 0; font-size: 0.85rem;">
+                            <i class="fa-solid fa-circle-check" style="margin-bottom: 0.5rem; font-size: 2rem; color: var(--color-low);"></i><br>
+                            No active distress logs matching filters.
+                        </div>
+                    `;
+                    return;
+                }
+
+                container.innerHTML = '';
+                listToRender.forEach(req => {
+                    const coords = req.location.coordinates;
+                    const lon = coords[0];
+                    const lat = coords[1];
+                    const urgency = req.urgencyLevel;
+                    const urgencyLower = urgency.toLowerCase();
+                    const isSelected = selectedIncidentId === req.id;
+
+                    // Find if any responder is assigned to this distress
+                    const assignedResp = allResponders.find(r => r.activeDistressId === req.id);
+
+                    const card = document.createElement('div');
+                    card.className = `incident-card ${urgencyLower} ${isSelected ? 'selected' : ''}`;
+                    
+                    let assignedHtml = '';
+                    if (assignedResp) {
+                        assignedHtml = `
+                            <div style="margin-top:0.4rem; padding: 0.25rem 0.5rem; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.2); border-radius: 4px; font-size:0.75rem; color:#34d399; font-weight: 600;">
+                                <i class="fa-solid fa-truck-shield"></i> Dispatch: ${escapeHtml(assignedResp.name)} (${assignedResp.coverageRadiusKm}km coverage)
+                            </div>
+                        `;
+                    } else {
+                        // Unassigned distress! Show manual responder dispatch dropdown selector
+                        const availableResponders = allResponders.filter(r => r.status === 'AVAILABLE');
+                        if (availableResponders.length > 0) {
+                            let options = '<option value="">-- Manual Override Dispatch --</option>';
+                            availableResponders.forEach(r => {
+                                options += `<option value="${r.id}">${escapeHtml(r.name)} (${r.coverageRadiusKm}km)</option>`;
+                            });
+                            assignedHtml = `
+                                <div style="margin-top:0.5rem;" onclick="event.stopPropagation();">
+                                    <select onchange="manuallyAssignResponder(this.value, ${req.id})" style="font-size:0.7rem; padding:0.25rem; height:26px; background: rgba(17, 24, 39, 0.9); border: 1px solid rgba(255, 255, 255, 0.1); color: var(--text-primary); border-radius: 4px; width:100%;">
+                                        ${options}
+                                    </select>
+                                </div>
+                            `;
+                        } else {
+                            assignedHtml = `
+                                <div style="margin-top:0.4rem; font-size:0.7rem; color:var(--text-secondary);">
+                                    <i class="fa-solid fa-triangle-exclamation"></i> No responders available on grid
+                                </div>
+                            `;
+                        }
+                    }
+
+                    card.innerHTML = `
+                        <div class="card-header">
+                            <span class="card-name">${escapeHtml(req.citizenName)}</span>
+                            <span class="card-urgency ${urgencyLower}">${urgency}</span>
+                        </div>
+                        <div class="card-desc">${escapeHtml(req.description)}</div>
+                        ${assignedHtml}
+                        <div class="card-footer" style="margin-top:0.5rem;">
+                            <span class="card-phone"><i class="fa-solid fa-phone"></i> ${escapeHtml(req.phoneNumber)}</span>
+                            <span class="card-loc"><i class="fa-solid fa-location-crosshairs"></i> ${lat.toFixed(4)}, ${lon.toFixed(4)}</span>
+                        </div>
+                    `;
+
+                    card.addEventListener('click', () => {
+                        if (assignedResp) {
+                            triggerDispatchRouting(req.id, lat, lon, {id:assignedResp.id, name:assignedResp.name, location:{coordinates:[assignedResp.location.coordinates[0],assignedResp.location.coordinates[1]]}});
+                        } else {
+                            triggerDispatchRouting(req.id, lat, lon);
+                        }
+                    });
+
+                    container.appendChild(card);
+                });
+            } else {
+                if (allResponders.length === 0) {
+                    container.innerHTML = `
+                        <div style="text-align: center; color: var(--text-secondary); padding: 3rem 0; font-size: 0.85rem;">
+                            <i class="fa-solid fa-truck-monster" style="margin-bottom: 0.5rem; font-size: 2rem;"></i><br>
+                            No emergency rescue units registered in the matrix database.
+                        </div>
+                    `;
+                    return;
+                }
+
+                container.innerHTML = '';
+                allResponders.forEach(resp => {
+                    const coords = resp.location.coordinates;
+                    const lon = coords[0];
+                    const lat = coords[1];
+                    const status = resp.status;
+                    const statusLower = status.toLowerCase();
+                    const typeLower = resp.responderType.toLowerCase();
+
+                    const card = document.createElement('div');
+                    card.className = `incident-card ${typeLower}`;
+                    
+                    let activeLinkHtml = '';
+                    if (resp.activeDistressId) {
+                        activeLinkHtml = `
+                            <div style="margin-top:0.4rem; padding: 0.25rem 0.5rem; background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.2); border-radius: 4px; font-size:0.75rem; color:#f59e0b; font-weight: 600;">
+                                <i class="fa-solid fa-route"></i> Incident ID: #${resp.activeDistressId}
+                            </div>
+                        `;
+                    }
+
+                    card.innerHTML = `
+                        <div class="card-header">
+                            <span class="card-name"><i class="fa-solid fa-circle-h"></i> ${escapeHtml(resp.name)}</span>
+                            <span class="card-urgency ${statusLower}">${status}</span>
+                        </div>
+                        <div class="card-desc">Patrol Sector: <strong>${resp.coverageRadiusKm} KM</strong></div>
+                        ${activeLinkHtml}
+                        <div class="card-footer" style="margin-top:0.5rem;">
+                            <span>GRID Node Coordinate:</span>
+                            <span class="card-loc"><i class="fa-solid fa-location-crosshairs"></i> ${lat.toFixed(4)}, ${lon.toFixed(4)}</span>
+                        </div>
+                    `;
+
+                    card.addEventListener('click', () => {
+                        playPingSound(440.0, 0.1);
+                        map.setView([lat, lon], 15);
+                        
+                        responderMarkersGroup.eachLayer(marker => {
+                            const mLat = marker.getLatLng().lat;
+                            const mLon = marker.getLatLng().lng;
+                            if (Math.abs(mLat - lat) < 0.00001 && Math.abs(mLon - lon) < 0.00001) {
+                                marker.openPopup();
+                            }
+                        });
+                    });
+
+                    container.appendChild(card);
+                });
+            }
+        }
+
+        // Toggle Live feed list view
+        document.getElementById('feed-toggle-distress').addEventListener('click', () => {
+            currentFeedView = 'distress';
+            document.getElementById('feed-toggle-distress').classList.add('active');
+            document.getElementById('feed-toggle-responders').classList.remove('active');
+            document.getElementById('feed-filters-distress').style.display = 'flex';
+            applyFilters();
+        });
+
+        document.getElementById('feed-toggle-responders').addEventListener('click', () => {
+            currentFeedView = 'responders';
+            document.getElementById('feed-toggle-distress').classList.remove('active');
+            document.getElementById('feed-toggle-responders').classList.add('active');
+            document.getElementById('feed-filters-distress').style.display = 'none';
+            renderSidebarCards();
+        });
+
+        // Fetch All Incident Logs & Responders
+        async function fetchGridData() {
+            try {
+                // Fetch Distress
+                const responseDist = await fetch(`${API_BASE}/all`);
+                if (responseDist.ok) {
+                    allIncidents = await responseDist.json();
+                    
+                    const priorityWeight = { 'CRITICAL': 4, 'HIGH': 3, 'MEDIUM': 2, 'LOW': 1 };
+                    allIncidents.sort((a, b) => {
+                        const wA = priorityWeight[a.urgencyLevel] || 0;
+                        const wB = priorityWeight[b.urgencyLevel] || 0;
+                        if (wB !== wA) return wB - wA;
+                        return b.id - a.id;
+                    });
+
+                    document.getElementById('incident-count').textContent = allIncidents.length;
+                }
+
+                // Fetch Responders
+                const responseResp = await fetch(`${API_RESPONDERS}/all`);
+                if (responseResp.ok) {
+                    allResponders = await responseResp.json();
+                    
+                    allResponders.sort((a, b) => {
+                        if (a.status === 'AVAILABLE' && b.status !== 'AVAILABLE') return -1;
+                        if (a.status !== 'AVAILABLE' && b.status === 'AVAILABLE') return 1;
+                        return b.id - a.id;
+                    });
+
+                    document.getElementById('responder-count').textContent = allResponders.length;
+                }
+
+                if (heatmapActive && heatmapLayer) {
+                    const heatPoints = allIncidents.map(inc => {
+                        const coords = inc.location.coordinates;
+                        const urgency = inc.urgencyLevel;
+                        let intensity = 0.5;
+                        if (urgency === 'CRITICAL') intensity = 1.0;
+                        else if (urgency === 'HIGH') intensity = 0.8;
+                        return [coords[1], coords[0], intensity];
+                    });
+                    heatmapLayer.setLatLngs(heatPoints);
+                }
+
+                applyFilters();
+                
+            } catch (err) {
+                console.error("Failed to connect to ResqueGrid backend", err);
+            }
+        }
+
+        // Submit Distress Alert Form
+        document.getElementById('raise-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const btn = document.getElementById('submit-alert-btn');
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> Broadcasting Node...`;
+
+            const dto = {
+                name: document.getElementById('citizenName').value.trim(),
+                phone: document.getElementById('phoneNumber').value.trim(),
+                description: document.getElementById('description').value.trim(),
+                urgency: document.getElementById('urgencyLevel').value,
+                latitude: parseFloat(document.getElementById('latitude').value),
+                longitude: parseFloat(document.getElementById('longitude').value)
+            };
+
+            try {
+                const response = await fetch(`${API_BASE}/raise`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(dto)
+                });
+
+                if (response.ok) {
+                    document.getElementById('citizenName').value = '';
+                    document.getElementById('phoneNumber').value = '';
+                    document.getElementById('description').value = '';
+                    document.getElementById('urgencyLevel').value = 'MEDIUM';
+                    
+                    if (tempMarker) {
+                        map.removeLayer(tempMarker);
+                        tempMarker = null;
+                    }
+
+                    await fetchGridData();
+                } else {
+                    alert("Failure response returned from the emergency coordinate controller.");
+                }
+            } catch (err) {
+                console.error(err);
+                alert("Error sending dispatch alert. Verify network connection.");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> Broadcast Alert Node`;
+            }
+        });
+
+        // Submit Responder Form
+        document.getElementById('responder-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const btn = document.getElementById('submit-responder-btn');
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> Registering Unit...`;
+
+            const dto = {
+                name: document.getElementById('responderName').value.trim(),
+                responderType: document.getElementById('responderType').value,
+                status: document.getElementById('responderStatus').value,
+                latitude: parseFloat(document.getElementById('respLatitude').value),
+                longitude: parseFloat(document.getElementById('respLongitude').value),
+                coverageRadiusKm: parseFloat(document.getElementById('coverageRadius').value)
+            };
+
+            try {
+                const response = await fetch(`${API_RESPONDERS}/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(dto)
+                });
+
+                if (response.ok) {
+                    document.getElementById('responderName').value = '';
+                    
+                    if (tempMarker) {
+                        map.removeLayer(tempMarker);
+                        tempMarker = null;
+                    }
+
+                    currentFeedView = 'responders';
+                    document.getElementById('feed-toggle-distress').classList.remove('active');
+                    document.getElementById('feed-toggle-responders').classList.add('active');
+
+                    await fetchGridData();
+                } else {
+                    alert("Failure response returned from the responder registration controller.");
+                }
+            } catch (err) {
+                console.error(err);
+                alert("Error registering responder unit. Verify network connection.");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fa-solid fa-circle-check"></i> Register Rescue Unit`;
+            }
+        });
+
+        // Run Sector Scan Filter (ST_DWithin)
+        document.getElementById('btn-scan').addEventListener('click', async function() {
+            const latVal = parseFloat(document.getElementById('latitude').value);
+            const lonVal = parseFloat(document.getElementById('longitude').value);
+            const radiusKm = parseFloat(document.getElementById('scanRadius').value);
+
+            if (isNaN(latVal) || isNaN(lonVal)) {
+                alert("Please click on the map or enter coordinates to define the scan sector.");
+                return;
+            }
+
+            playPingSound(329.63, 0.3); // E4
+            setTimeout(() => playPingSound(392.00, 0.3), 100); // G4
+            
+            if (scanCircle) {
+                map.removeLayer(scanCircle);
+            }
+
+            scanCircle = L.circle([latVal, lonVal], {
+                radius: radiusKm * 1000, 
+                color: '#3b82f6',
+                weight: 2,
+                fillColor: '#3b82f6',
+                fillOpacity: 0.1,
+                className: 'scan-overlay-active'
+            }).addTo(map);
+
+            try {
+                const response = await fetch(`${API_BASE}/nearby?latitude=${latVal}&longitude=${lonVal}&radiusKm=${radiusKm}`);
+                if (response.ok) {
+                    allIncidents = await response.json();
+                    filteredIncidents = allIncidents;
+                    
+                    document.getElementById('btn-clear-scan').style.display = 'block';
+
+                    renderDistressMarkers();
+                    renderSidebarCards();
+                    
+                    map.fitBounds(scanCircle.getBounds(), { padding: [50, 50] });
+                } else {
+                    alert("Error executing spatial scan.");
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        });
+
+        // Clear Scan Filter
+        document.getElementById('btn-clear-scan').addEventListener('click', function() {
+            filteredIncidents = null;
+            document.getElementById('btn-clear-scan').style.display = 'none';
+            
+            if (scanCircle) {
+                map.removeLayer(scanCircle);
+                scanCircle = null;
+            }
+
+            playPingSound(220.00, 0.2); // A3
+
+            polylineGroup.clearLayers();
+            if (routingControl) {
+                map.removeControl(routingControl);
+                routingControl = null;
+            }
+            selectedIncidentId = null;
+
+            fetchGridData();
+        });
+
+        // Manually assign a responder to a distress incident
+        async function manuallyAssignResponder(responderId, distressId) {
+            if (!responderId) return;
+            playPingSound(659.25, 0.1);
+            
+            try {
+                const response = await fetch(`${API_RESPONDERS}/${responderId}/assign?distressId=${distressId}`, {
+                    method: 'POST'
+                });
+
+                if (response.ok) {
+                    await fetchGridData();
+                } else {
+                    alert("Failed to manually assign responder.");
+                }
+            } catch (err) {
+                console.error("Error manually assigning responder:", err);
+            }
+        }
+
+        // Mark emergency resolved and release responder
+        async function resolveDistressIncident(responderId, distressId) {
+            playPingSound(523.25, 0.15); // C5
+            setTimeout(() => playPingSound(659.25, 0.15), 100); // E5
+            setTimeout(() => playPingSound(783.99, 0.3), 200); // G5 (Success Chime)
+
+            const distress = allIncidents.find(i => i.id === distressId);
+            const citizenName = distress ? distress.citizenName : "Citizen";
+            const phone = distress ? distress.phoneNumber : "Unknown";
+
+            try {
+                const response = await fetch(`${API_RESPONDERS}/${responderId}/release`, {
+                    method: 'POST'
+                });
+
+                if (response.ok) {
+                    triggerEventToast(`RESOLVED: Distress request for ${citizenName} resolved. Responder released.`, 'responder');
+                    
+                    logSmsBroadcast(
+                        citizenName, 
+                        phone, 
+                        `EMERGENCY RESOLVED! The coordinate sector is secured. Thank you for your cooperation. ResqueGrid standing down.`
+                    );
+
+                    polylineGroup.clearLayers();
+                    if (routingControl) {
+                        map.removeControl(routingControl);
+                        routingControl = null;
+                    }
+                    selectedIncidentId = null;
+
+                    await fetchGridData();
+                } else {
+                    alert("Failed to resolve emergency.");
+                }
+            } catch (err) {
+                console.error("Error resolving distress incident:", err);
+            }
+        }
+
+        // Toggle Visual Patrol Circles layer
+        document.getElementById('btn-toggle-patrol').addEventListener('click', function() {
+            playPingSound(700.0, 0.08);
+            const btn = document.getElementById('btn-toggle-patrol');
+            
+            if (patrolCirclesActive) {
+                patrolCirclesActive = false;
+                patrolCirclesGroup.clearLayers();
+                btn.classList.remove('active');
+                btn.innerHTML = `<i class="fa-solid fa-satellite-dish"></i> Patrol Circles: OFF`;
+            } else {
+                patrolCirclesActive = true;
+                btn.classList.add('active');
+                btn.innerHTML = `<i class="fa-solid fa-satellite-dish"></i> Patrol Circles: ON`;
+                renderResponderMarkers();
+            }
+        });
+
+        // Interactive preview circle updates
+        document.getElementById('coverageRadius').addEventListener('input', function() {
+            const latVal = parseFloat(document.getElementById('respLatitude').value);
+            const lonVal = parseFloat(document.getElementById('respLongitude').value);
+            const radiusKm = parseFloat(this.value) || 30.0;
+            
+            if (!isNaN(latVal) && !isNaN(lonVal)) {
+                if (scanCircle) {
+                    map.removeLayer(scanCircle);
+                }
+                scanCircle = L.circle([latVal, lonVal], {
+                    radius: radiusKm * 1000,
+                    color: '#10b981',
+                    weight: 1.5,
+                    fillColor: '#10b981',
+                    fillOpacity: 0.06,
+                    dashArray: '5, 10'
+                }).addTo(map);
+            }
+        });
+
+        // Utilities
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/&/g, "&amp;")
+                      .replace(/</g, "&lt;")
+                      .replace(/>/g, "&gt;")
+                      .replace(/"/g, "&quot;")
+                      .replace(/'/g, "&#039;");
+        }
+
+        // Boot
+        window.addEventListener('DOMContentLoaded', () => {
+            initMap();
+            fetchGridData();
+            connectWebSocket(); 
+        });
+    </script>
+</body>
+</html>
