@@ -1,0 +1,24 @@
+# Compiled binaries & build artifacts
+target/
+*.jar
+*.war
+*.ear
+*.class
+
+# IDE & Editor files
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+
+# Environment, personal notes & local secrets
+.env
+.env.local
+*.log
+INTERVIEW_DEMO_AND_QA_GUIDE.txt
+
+# OS files
+.DS_Store
+Thumbs.db

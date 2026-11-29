@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   db:
     image: postgis/postgis:15-3.3-alpine
@@ -20,6 +18,30 @@ services:
     networks:
       - resquegrid-network
 
+  redis:
+    image: redis:7-alpine
+    container_name: resquegrid-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - resquegrid-redis-data:/data
+    networks:
+      - resquegrid-network
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: resquegrid-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672" # Management UI
+    environment:
+      - RABBITMQ_DEFAULT_USER=guest
+      - RABBITMQ_DEFAULT_PASS=guest
+    volumes:
+      - resquegrid-rabbitmq-data:/var/lib/rabbitmq
+    networks:
+      - resquegrid-network
+
   app:
     build:
       context: .
@@ -31,15 +53,27 @@ services:
       - SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/resquegrid
       - SPRING_DATASOURCE_USERNAME=postgres
       - SPRING_DATASOURCE_PASSWORD=postgres
+      - SPRING_REDIS_HOST=redis
+      - SPRING_REDIS_PORT=6379
+      - SPRING_RABBITMQ_HOST=rabbitmq
+      - SPRING_RABBITMQ_PORT=5672
+      - SPRING_RABBITMQ_USERNAME=guest
+      - SPRING_RABBITMQ_PASSWORD=guest
     depends_on:
       db:
         condition: service_healthy
+      redis:
+        condition: service_started
+      rabbitmq:
+        condition: service_started
     restart: on-failure
     networks:
       - resquegrid-network
 
 volumes:
   resquegrid-db-data:
+  resquegrid-redis-data:
+  resquegrid-rabbitmq-data:
 
 networks:
   resquegrid-network:
