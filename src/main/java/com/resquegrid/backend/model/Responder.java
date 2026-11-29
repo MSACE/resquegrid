@@ -1,9 +1,13 @@
 package com.resquegrid.backend.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.resquegrid.backend.config.PointSerializer;
 import jakarta.persistence.*;
 import org.locationtech.jts.geom.Point;
+import java.util.HashMap;
+import java.util.Map;
 
 @Entity
 @Table(name = "responders")
@@ -34,6 +38,9 @@ public class Responder {
     @Column(name = "active_distress_id")
     private Long activeDistressId;
 
+    @Column(name = "phone_number")
+    private String phoneNumber;
+
     // Constructors
     public Responder() {
     }
@@ -45,6 +52,17 @@ public class Responder {
         this.location = location;
         this.coverageRadiusKm = coverageRadiusKm != null ? coverageRadiusKm : 10.0;
         this.activeDistressId = null;
+        this.phoneNumber = "+91-98765-43210"; // Default mock number
+    }
+
+    public Responder(String name, ResponderType responderType, ResponderStatus status, Point location, Double coverageRadiusKm, String phoneNumber) {
+        this.name = name;
+        this.responderType = responderType;
+        this.status = status;
+        this.location = location;
+        this.coverageRadiusKm = coverageRadiusKm != null ? coverageRadiusKm : 10.0;
+        this.activeDistressId = null;
+        this.phoneNumber = phoneNumber != null ? phoneNumber : "+91-98765-43210";
     }
 
     // Getters and Setters
@@ -80,8 +98,18 @@ public class Responder {
         this.status = status;
     }
 
+    @JsonIgnore
     public Point getLocation() {
         return location;
+    }
+
+    @JsonProperty("location")
+    public Map<String, Object> getLocationJson() {
+        if (location == null) return null;
+        Map<String, Object> json = new HashMap<>();
+        json.put("type", "Point");
+        json.put("coordinates", new double[]{location.getX(), location.getY()});
+        return json;
     }
 
     public void setLocation(Point location) {
@@ -102,5 +130,13 @@ public class Responder {
 
     public void setActiveDistressId(Long activeDistressId) {
         this.activeDistressId = activeDistressId;
+    }
+
+    public String getPhoneNumber() {
+        return phoneNumber;
+    }
+
+    public void setPhoneNumber(String phoneNumber) {
+        this.phoneNumber = phoneNumber;
     }
 }

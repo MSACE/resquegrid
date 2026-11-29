@@ -1,20 +1,37 @@
 package com.resquegrid.backend.dto;
 
 import com.resquegrid.backend.model.UrgencyLevel;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 
 /**
  * Data Transfer Object for incoming Distress Registration request payloads.
  */
 public class DistressRequestDto {
 
+    @NotBlank(message = "Citizen name is required")
     private String name;
+
+    @NotBlank(message = "Phone number is required")
     private String phone;
+
     private String description;
+
+    @NotNull(message = "Urgency level is required")
     private UrgencyLevel urgency;
+
+    @NotNull(message = "Latitude is required")
+    @DecimalMin(value = "-90.0", message = "Latitude must be >= -90.0")
+    @DecimalMax(value = "90.0", message = "Latitude must be <= 90.0")
     private Double latitude;
+
+    @NotNull(message = "Longitude is required")
+    @DecimalMin(value = "-180.0", message = "Longitude must be >= -180.0")
+    @DecimalMax(value = "180.0", message = "Longitude must be <= 180.0")
     private Double longitude;
 
-    // Default Constructor
     public DistressRequestDto() {
     }
 
@@ -27,7 +44,6 @@ public class DistressRequestDto {
         this.longitude = longitude;
     }
 
-    // Getters and Setters
     public String getName() {
         return name;
     }

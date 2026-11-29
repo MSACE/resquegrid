@@ -1,9 +1,13 @@
 package com.resquegrid.backend.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.resquegrid.backend.config.PointSerializer;
 import jakarta.persistence.*;
 import org.locationtech.jts.geom.Point;
+import java.util.HashMap;
+import java.util.Map;
 
 @Entity
 @Table(name = "distress_requests")
@@ -26,6 +30,10 @@ public class DistressRequest {
     @Column(name = "urgency_level", nullable = false)
     private UrgencyLevel urgencyLevel;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "incident_category")
+    private IncidentCategory incidentCategory = IncidentCategory.GENERAL;
+
     @Column(columnDefinition = "geometry(Point,4326)", nullable = false)
     @JsonSerialize(using = PointSerializer.class)
     private Point location;
@@ -35,10 +43,16 @@ public class DistressRequest {
     }
 
     public DistressRequest(String citizenName, String phoneNumber, String description, UrgencyLevel urgencyLevel, Point location) {
+        this(citizenName, phoneNumber, description, urgencyLevel, IncidentCategory.GENERAL, location);
+    }
+
+    public DistressRequest(String citizenName, String phoneNumber, String description, UrgencyLevel urgencyLevel,
+                           IncidentCategory incidentCategory, Point location) {
         this.citizenName = citizenName;
         this.phoneNumber = phoneNumber;
         this.description = description;
         this.urgencyLevel = urgencyLevel;
+        this.incidentCategory = incidentCategory != null ? incidentCategory : IncidentCategory.GENERAL;
         this.location = location;
     }
 
@@ -83,8 +97,26 @@ public class DistressRequest {
         this.urgencyLevel = urgencyLevel;
     }
 
+    public IncidentCategory getIncidentCategory() {
+        return incidentCategory != null ? incidentCategory : IncidentCategory.GENERAL;
+    }
+
+    public void setIncidentCategory(IncidentCategory incidentCategory) {
+        this.incidentCategory = incidentCategory != null ? incidentCategory : IncidentCategory.GENERAL;
+    }
+
+    @JsonIgnore
     public Point getLocation() {
         return location;
+    }
+
+    @JsonProperty("location")
+    public Map<String, Object> getLocationJson() {
+        if (location == null) return null;
+        Map<String, Object> json = new HashMap<>();
+        json.put("type", "Point");
+        json.put("coordinates", new double[]{location.getX(), location.getY()});
+        return json;
     }
 
     public void setLocation(Point location) {

@@ -1,9 +1,11 @@
 package com.resquegrid.backend.controller;
 
 import com.resquegrid.backend.dto.DistressRequestDto;
+import com.resquegrid.backend.dto.GridStatsDto;
 import com.resquegrid.backend.model.DistressRequest;
 import com.resquegrid.backend.model.UrgencyLevel;
 import com.resquegrid.backend.service.MatchingService;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -13,7 +15,7 @@ import java.util.List;
 
 /**
  * REST Controller for Emergency Coordination operations.
- * Supports CORS to enable local frontend integrations.
+ * Supports CORS to enable frontend integrations.
  */
 @RestController
 @RequestMapping("/api/v1/emergency")
@@ -29,7 +31,7 @@ public class EmergencyController {
 
     /**
      * POST endpoint to register a new distress node.
-     * Supports input from request parameters or request body (JSON).
+     * Supports input from request parameters or validated JSON request body.
      */
     @PostMapping("/raise")
     public ResponseEntity<DistressRequest> raiseDistress(
@@ -39,9 +41,8 @@ public class EmergencyController {
             @RequestParam(name = "urgency", required = false) UrgencyLevel urgencyParam,
             @RequestParam(name = "latitude", required = false) Double latitudeParam,
             @RequestParam(name = "longitude", required = false) Double longitudeParam,
-            @RequestBody(required = false) DistressRequestDto bodyDto) {
+            @Valid @RequestBody(required = false) DistressRequestDto bodyDto) {
 
-        // Fallback strategy: check request parameters first, then check JSON body DTO
         String name = (nameParam != null) ? nameParam : (bodyDto != null ? bodyDto.getName() : null);
         String phone = (phoneParam != null) ? phoneParam : (bodyDto != null ? bodyDto.getPhone() : null);
         String description = (descriptionParam != null) ? descriptionParam : (bodyDto != null ? bodyDto.getDescription() : null);
@@ -49,14 +50,17 @@ public class EmergencyController {
         Double latitude = (latitudeParam != null) ? latitudeParam : (bodyDto != null ? bodyDto.getLatitude() : null);
         Double longitude = (longitudeParam != null) ? longitudeParam : (bodyDto != null ? bodyDto.getLongitude() : null);
 
-        // Validation for required fields
-        if (name == null || phone == null || urgency == null || latitude == null || longitude == null) {
+        if (name == null || name.isBlank() || phone == null || phone.isBlank()
+                || urgency == null || latitude == null || longitude == null) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
+        }
+        if (latitude < -90.0 || latitude > 90.0 || longitude < -180.0 || longitude > 180.0) {
+            throw new IllegalArgumentException("Coordinates out of valid WGS84 range (lat [-90,90], lon [-180,180]).");
         }
 
         DistressRequest saved = matchingService.saveDistressRequest(
-                name,
-                phone,
+                name.trim(),
+                phone.trim(),
                 description,
                 urgency,
                 latitude,
@@ -75,6 +79,9 @@ public class EmergencyController {
             @RequestParam("longitude") double longitude,
             @RequestParam(name = "radiusKm", defaultValue = "10.0") double radiusKm) {
 
+        if (radiusKm <= 0) {
+            throw new IllegalArgumentException("radiusKm must be greater than 0.");
+        }
         List<DistressRequest> nearby = matchingService.findNearbyIncidents(latitude, longitude, radiusKm);
         return ResponseEntity.ok(nearby);
     }
@@ -85,5 +92,13 @@ public class EmergencyController {
     @GetMapping("/all")
     public ResponseEntity<List<DistressRequest>> getAllRequests() {
         return ResponseEntity.ok(matchingService.findAll());
+    }
+
+    /**
+     * GET endpoint returning real-time EOC operational telemetry and fleet utilization metrics.
+     */
+    @GetMapping("/stats")
+    public ResponseEntity<GridStatsDto> getGridStats() {
+        return ResponseEntity.ok(matchingService.getGridStats());
     }
 }

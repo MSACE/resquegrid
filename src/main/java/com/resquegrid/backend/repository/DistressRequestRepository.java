@@ -30,4 +30,36 @@ public interface DistressRequestRepository extends JpaRepository<DistressRequest
             @Param("longitude") double longitude,
             @Param("radiusDegrees") double radiusDegrees
     );
+
+    /**
+     * Finds the closest active, unassigned distress request whose coordinate falls within
+     * a responder's patrol coverage sector (measured accurately in geodesic meters).
+     */
+    @Query(value = "SELECT * FROM distress_requests d " +
+                   "WHERE d.id NOT IN (SELECT r.active_distress_id FROM responders r WHERE r.active_distress_id IS NOT NULL) " +
+                   "AND ST_DWithin(d.location::geography, ST_SetSRID(ST_MakePoint(:longitude, :latitude), 4326)::geography, :coverageRadiusMeters) " +
+                   "ORDER BY d.location <-> ST_SetSRID(ST_MakePoint(:longitude, :latitude), 4326) " +
+                   "LIMIT 1", nativeQuery = true)
+    DistressRequest findClosestUnassignedDistressCovered(
+            @Param("latitude") double latitude,
+            @Param("longitude") double longitude,
+            @Param("coverageRadiusMeters") double coverageRadiusMeters
+    );
+
+    /**
+     * Finds the closest active, unassigned distress request of a specific category
+     * within a responder's patrol coverage sector (for specialized unit prioritization).
+     */
+    @Query(value = "SELECT * FROM distress_requests d " +
+                   "WHERE d.incident_category = :category " +
+                   "AND d.id NOT IN (SELECT r.active_distress_id FROM responders r WHERE r.active_distress_id IS NOT NULL) " +
+                   "AND ST_DWithin(d.location::geography, ST_SetSRID(ST_MakePoint(:longitude, :latitude), 4326)::geography, :coverageRadiusMeters) " +
+                   "ORDER BY d.location <-> ST_SetSRID(ST_MakePoint(:longitude, :latitude), 4326) " +
+                   "LIMIT 1", nativeQuery = true)
+    DistressRequest findClosestUnassignedDistressCoveredByCategory(
+            @Param("latitude") double latitude,
+            @Param("longitude") double longitude,
+            @Param("coverageRadiusMeters") double coverageRadiusMeters,
+            @Param("category") String category
+    );
 }

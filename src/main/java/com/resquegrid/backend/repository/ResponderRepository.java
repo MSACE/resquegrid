@@ -10,20 +10,15 @@ import java.util.List;
 
 /**
  * Repository interface for managing Responder entities.
- * Includes K-NN nearest neighbor spatial search using PostGIS distance index operators.
+ * Includes K-NN nearest neighbor spatial search using PostGIS distance index operators
+ * and WGS84 geodesic coverage checks.
  */
 @Repository
 public interface ResponderRepository extends JpaRepository<Responder, Long> {
 
     /**
      * Finds the closest available responders to a specific latitude and longitude point.
-     * Uses the PostGIS '<->' 2D distance operator which uses the spatial index to search
-     * in O(log N) time complexity.
-     *
-     * @param latitude  The query latitude coordinate.
-     * @param longitude The query longitude coordinate.
-     * @param limit     The maximum number of nearest responders to return.
-     * @return Ordered list of closest available responders.
+     * Uses the PostGIS '&lt;-&gt;' 2D distance operator with the spatial index for O(log N) lookups.
      */
     @Query(value = "SELECT * FROM responders r WHERE r.status = 'AVAILABLE' " +
                    "ORDER BY r.location <-> ST_SetSRID(ST_MakePoint(:longitude, :latitude), 4326) " +
@@ -35,12 +30,26 @@ public interface ResponderRepository extends JpaRepository<Responder, Long> {
     );
 
     /**
-     * Finds the absolute closest available responder whose custom patrol coverage radius
-     * (in kilometers, translated to degrees) covers the specific coordinate.
-     * Utilizes logarithmic spatial index lookups.
+     * Finds the closest available responder of a specific specialization whose patrol coverage
+     * radius (in geodesic meters) covers the given coordinate.
      */
     @Query(value = "SELECT * FROM responders r WHERE r.status = 'AVAILABLE' " +
-                   "AND ST_DWithin(r.location, ST_SetSRID(ST_MakePoint(:longitude, :latitude), 4326), r.coverage_radius_km / 111.0) " +
+                   "AND r.responder_type = :responderType " +
+                   "AND ST_DWithin(r.location::geography, ST_SetSRID(ST_MakePoint(:longitude, :latitude), 4326)::geography, r.coverage_radius_km * 1000.0) " +
+                   "ORDER BY r.location <-> ST_SetSRID(ST_MakePoint(:longitude, :latitude), 4326) " +
+                   "LIMIT 1", nativeQuery = true)
+    Responder findClosestCoveringResponderByType(
+            @Param("latitude") double latitude,
+            @Param("longitude") double longitude,
+            @Param("responderType") String responderType
+    );
+
+    /**
+     * Finds the absolute closest available responder of any type whose custom patrol coverage
+     * radius (in geodesic meters) covers the specific coordinate.
+     */
+    @Query(value = "SELECT * FROM responders r WHERE r.status = 'AVAILABLE' " +
+                   "AND ST_DWithin(r.location::geography, ST_SetSRID(ST_MakePoint(:longitude, :latitude), 4326)::geography, r.coverage_radius_km * 1000.0) " +
                    "ORDER BY r.location <-> ST_SetSRID(ST_MakePoint(:longitude, :latitude), 4326) " +
                    "LIMIT 1", nativeQuery = true)
     Responder findClosestCoveringResponder(

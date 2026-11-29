@@ -1,16 +1,29 @@
 package com.resquegrid.backend.controller;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.resquegrid.backend.config.EmergencyWebSocketHandler;
 import com.resquegrid.backend.dto.ResponderDto;
+import com.resquegrid.backend.dto.WebSocketEvent;
+import com.resquegrid.backend.model.DistressRequest;
 import com.resquegrid.backend.model.Responder;
 import com.resquegrid.backend.model.ResponderStatus;
 import com.resquegrid.backend.model.ResponderType;
+import com.resquegrid.backend.repository.DistressRequestRepository;
+import com.resquegrid.backend.service.MatchingService;
 import com.resquegrid.backend.service.ResponderService;
+import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 /**
  * REST Controller for managing Emergency Responders and dispatch assignment.
@@ -20,25 +33,30 @@ import java.util.List;
 @CrossOrigin(origins = "*")
 public class ResponderController {
 
+    private static final Logger logger = LoggerFactory.getLogger(ResponderController.class);
+
     private final ResponderService responderService;
-    private final com.resquegrid.backend.repository.DistressRequestRepository distressRequestRepository;
-    private final com.resquegrid.backend.config.EmergencyWebSocketHandler webSocketHandler;
-    private final com.fasterxml.jackson.databind.ObjectMapper objectMapper;
+    private final DistressRequestRepository distressRequestRepository;
+    private final EmergencyWebSocketHandler webSocketHandler;
+    private final ObjectMapper objectMapper;
+    private final MatchingService matchingService;
 
     @Autowired
     public ResponderController(ResponderService responderService,
-                               com.resquegrid.backend.repository.DistressRequestRepository distressRequestRepository,
-                               com.resquegrid.backend.config.EmergencyWebSocketHandler webSocketHandler,
-                               com.fasterxml.jackson.databind.ObjectMapper objectMapper) {
+                               DistressRequestRepository distressRequestRepository,
+                               EmergencyWebSocketHandler webSocketHandler,
+                               ObjectMapper objectMapper,
+                               MatchingService matchingService) {
         this.responderService = responderService;
         this.distressRequestRepository = distressRequestRepository;
         this.webSocketHandler = webSocketHandler;
         this.objectMapper = objectMapper;
+        this.matchingService = matchingService;
     }
 
     /**
      * POST endpoint to register a new emergency responder node.
-     * Supports request body (JSON) or query parameters.
+     * Supports validated JSON body or request query parameters.
      */
     @PostMapping("/register")
     public ResponseEntity<Responder> registerResponder(
@@ -48,9 +66,8 @@ public class ResponderController {
             @RequestParam(name = "latitude", required = false) Double latitudeParam,
             @RequestParam(name = "longitude", required = false) Double longitudeParam,
             @RequestParam(name = "coverageRadiusKm", required = false) Double coverageParam,
-            @RequestBody(required = false) ResponderDto bodyDto) {
+            @Valid @RequestBody(required = false) ResponderDto bodyDto) {
 
-        // Fallback strategy: check request parameters first, then check JSON body DTO
         String name = (nameParam != null) ? nameParam : (bodyDto != null ? bodyDto.getName() : null);
         ResponderType type = (typeParam != null) ? typeParam : (bodyDto != null ? bodyDto.getResponderType() : null);
         ResponderStatus status = (statusParam != null) ? statusParam : (bodyDto != null ? bodyDto.getStatus() : null);
@@ -58,13 +75,15 @@ public class ResponderController {
         Double longitude = (longitudeParam != null) ? longitudeParam : (bodyDto != null ? bodyDto.getLongitude() : null);
         Double coverageRadiusKm = (coverageParam != null) ? coverageParam : (bodyDto != null ? bodyDto.getCoverageRadiusKm() : null);
 
-        // Validation for required fields
-        if (name == null || type == null || status == null || latitude == null || longitude == null) {
+        if (name == null || name.isBlank() || type == null || status == null || latitude == null || longitude == null) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
+        }
+        if (latitude < -90.0 || latitude > 90.0 || longitude < -180.0 || longitude > 180.0) {
+            throw new IllegalArgumentException("Coordinates out of valid WGS84 range (lat [-90,90], lon [-180,180]).");
         }
 
         Responder saved = responderService.saveResponder(
-                name,
+                name.trim(),
                 type,
                 status,
                 latitude,
@@ -97,15 +116,44 @@ public class ResponderController {
     }
 
     /**
-     * POST endpoint to manually release a responder (marks them AVAILABLE and activeDistressId = null).
+     * POST endpoint to resolve the responder's active incident, mark them AVAILABLE,
+     * and automatically redirect them to the next pending distress request in range.
      */
     @PostMapping("/{id}/release")
+    @Transactional
     public ResponseEntity<Responder> releaseResponder(@PathVariable("id") Long id) {
+        Optional<Responder> optionalResponder = responderService.findById(id);
+        if (optionalResponder.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        Responder responder = optionalResponder.get();
+        Long distressId = responder.getActiveDistressId();
+
+        if (distressId != null) {
+            logger.info("Resolving incident #{} handled by responder #{}", distressId, id);
+            try {
+                distressRequestRepository.deleteById(distressId);
+            } catch (Exception ex) {
+                logger.warn("Failed to delete distress request #{}: {}", distressId, ex.getMessage());
+            }
+
+            try {
+                String json = objectMapper.writeValueAsString(new WebSocketEvent("DELETE_DISTRESS", distressId));
+                webSocketHandler.broadcast(json);
+            } catch (Exception ex) {
+                logger.warn("Failed to broadcast DELETE_DISTRESS event: {}", ex.getMessage());
+            }
+        }
+
         Responder released = responderService.releaseResponder(id);
         if (released == null) {
             return ResponseEntity.notFound().build();
         }
-        return ResponseEntity.ok(released);
+
+        matchingService.autoAssignReleasedResponder(id);
+
+        Responder updated = responderService.findById(id).orElse(released);
+        return ResponseEntity.ok(updated);
     }
 
     /**
@@ -115,8 +163,8 @@ public class ResponderController {
     public ResponseEntity<Responder> assignResponder(
             @PathVariable("id") Long id,
             @RequestParam("distressId") Long distressId) {
-        
-        com.resquegrid.backend.model.DistressRequest distress = distressRequestRepository.findById(distressId).orElse(null);
+
+        DistressRequest distress = distressRequestRepository.findById(distressId).orElse(null);
         if (distress == null) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         }
@@ -126,16 +174,15 @@ public class ResponderController {
             return ResponseEntity.notFound().build();
         }
 
-        // Broadcast AUTO_DISPATCH event so all open operator panels draw the route and sync instantly!
         try {
-            java.util.Map<String, Object> payload = new java.util.HashMap<>();
+            Map<String, Object> payload = new HashMap<>();
             payload.put("distress", distress);
             payload.put("responder", assigned);
 
-            String json = objectMapper.writeValueAsString(new com.resquegrid.backend.dto.WebSocketEvent("AUTO_DISPATCH", payload));
+            String json = objectMapper.writeValueAsString(new WebSocketEvent("AUTO_DISPATCH", payload));
             webSocketHandler.broadcast(json);
         } catch (Exception e) {
-            System.err.println("Failed to broadcast manual dispatch WebSocket event: " + e.getMessage());
+            logger.warn("Failed to broadcast manual dispatch WebSocket event: {}", e.getMessage());
         }
 
         return ResponseEntity.ok(assigned);

@@ -2,21 +2,41 @@ package com.resquegrid.backend.dto;
 
 import com.resquegrid.backend.model.ResponderStatus;
 import com.resquegrid.backend.model.ResponderType;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 
 /**
  * Data Transfer Object representing incoming Responder registration payload.
  */
 public class ResponderDto {
 
+    @NotBlank(message = "Responder call sign / name is required")
     private String name;
+
+    @NotNull(message = "Responder type is required")
     private ResponderType responderType;
+
+    @NotNull(message = "Responder status is required")
     private ResponderStatus status;
+
+    @NotNull(message = "Latitude is required")
+    @DecimalMin(value = "-90.0", message = "Latitude must be >= -90.0")
+    @DecimalMax(value = "90.0", message = "Latitude must be <= 90.0")
     private Double latitude;
+
+    @NotNull(message = "Longitude is required")
+    @DecimalMin(value = "-180.0", message = "Longitude must be >= -180.0")
+    @DecimalMax(value = "180.0", message = "Longitude must be <= 180.0")
     private Double longitude;
+
+    @Positive(message = "Coverage radius must be positive")
     private Double coverageRadiusKm;
+
     private Long activeDistressId;
 
-    // Constructors
     public ResponderDto() {
     }
 
@@ -40,7 +60,6 @@ public class ResponderDto {
         this.activeDistressId = activeDistressId;
     }
 
-    // Getters and Setters
     public String getName() {
         return name;
     }
