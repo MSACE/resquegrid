@@ -1,0 +1,35 @@
+name: ResqueGrid CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build & Unit Tests (Java 21)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Compile and run unit tests
+        run: mvn -B clean test
+
+      - name: Package JAR (skip re-running tests)
+        run: mvn -B package -DskipTests
+
+      - name: Verify Docker Compose syntax
+        run: docker compose config -q
