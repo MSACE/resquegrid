@@ -1,5 +1,7 @@
 package com.resquegrid.backend.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.resquegrid.backend.config.EmergencyWebSocketHandler;
 import com.resquegrid.backend.model.Responder;
 import com.resquegrid.backend.model.ResponderStatus;
 import com.resquegrid.backend.model.ResponderType;
@@ -28,10 +30,13 @@ public class ResponderServiceTest {
     private ResponderRepository responderRepository;
 
     @Mock
-    private com.resquegrid.backend.config.EmergencyWebSocketHandler webSocketHandler;
+    private EmergencyWebSocketHandler webSocketHandler;
 
     @Mock
-    private com.fasterxml.jackson.databind.ObjectMapper objectMapper;
+    private ObjectMapper objectMapper;
+
+    @Mock
+    private RescueUnitTrackingService trackingService;
 
     private GeometryFactory geometryFactory;
     private ResponderService responderService;
@@ -39,12 +44,11 @@ public class ResponderServiceTest {
     @BeforeEach
     void setUp() {
         geometryFactory = new GeometryFactory(new PrecisionModel(), 4326);
-        responderService = new ResponderService(responderRepository, geometryFactory, webSocketHandler, objectMapper);
+        responderService = new ResponderService(responderRepository, geometryFactory, webSocketHandler, objectMapper, trackingService);
     }
 
     @Test
-    void saveResponder_convertsCoordinatesAndSaves() {
-        // Arrange
+    void saveResponder_convertsCoordinatesSavesAndSyncsRedis() {
         String name = "Fire Truck A";
         ResponderType type = ResponderType.FIRE_ENGINE;
         ResponderStatus status = ResponderStatus.AVAILABLE;
@@ -58,10 +62,8 @@ public class ResponderServiceTest {
 
         when(responderRepository.save(any(Responder.class))).thenReturn(saved);
 
-        // Act
         Responder result = responderService.saveResponder(name, type, status, lat, lon, radius);
 
-        // Assert
         assertNotNull(result);
         assertEquals(500L, result.getId());
 
@@ -72,14 +74,33 @@ public class ResponderServiceTest {
         assertEquals(name, captured.getName());
         assertEquals(type, captured.getResponderType());
         assertEquals(status, captured.getStatus());
-        assertEquals(lon, captured.getLocation().getX()); // Longitude (X)
-        assertEquals(lat, captured.getLocation().getY()); // Latitude (Y)
+        assertEquals(lon, captured.getLocation().getX());
+        assertEquals(lat, captured.getLocation().getY());
         assertEquals(radius, captured.getCoverageRadiusKm());
+
+        verify(trackingService, times(1)).updateRescueUnitLocation("500", lat, lon);
+    }
+
+    @Test
+    void findClosestCoveringResponder_fallsBackToGeneralWhenSpecializedMissing() {
+        double lat = 12.9716;
+        double lon = 77.5946;
+        Point point = geometryFactory.createPoint(new Coordinate(lon, lat));
+        Responder police = new Responder("Patrol-1", ResponderType.POLICE, ResponderStatus.AVAILABLE, point, 20.0);
+
+        when(responderRepository.findClosestCoveringResponderByType(lat, lon, "FIRE_ENGINE")).thenReturn(null);
+        when(responderRepository.findClosestCoveringResponder(lat, lon)).thenReturn(police);
+
+        Responder resolved = responderService.findClosestCoveringResponder(lat, lon, ResponderType.FIRE_ENGINE);
+
+        assertNotNull(resolved);
+        assertEquals("Patrol-1", resolved.getName());
+        verify(responderRepository).findClosestCoveringResponderByType(lat, lon, "FIRE_ENGINE");
+        verify(responderRepository).findClosestCoveringResponder(lat, lon);
     }
 
     @Test
     void findNearestAvailableResponders_queriesRepository() {
-        // Arrange
         double lat = 12.9716;
         double lon = 77.5946;
         int limit = 5;
@@ -87,10 +108,8 @@ public class ResponderServiceTest {
         when(responderRepository.findNearestAvailableResponders(lat, lon, limit))
                 .thenReturn(Collections.emptyList());
 
-        // Act
         List<Responder> results = responderService.findNearestAvailableResponders(lat, lon, limit);
 
-        // Assert
         assertNotNull(results);
         assertTrue(results.isEmpty());
         verify(responderRepository, times(1)).findNearestAvailableResponders(lat, lon, limit);

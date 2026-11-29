@@ -1,6 +1,7 @@
 package com.resquegrid.backend.controller;
 
 import com.resquegrid.backend.dto.DistressRequestDto;
+import com.resquegrid.backend.dto.GridStatsDto;
 import com.resquegrid.backend.model.DistressRequest;
 import com.resquegrid.backend.model.UrgencyLevel;
 import com.resquegrid.backend.service.MatchingService;
@@ -15,6 +16,7 @@ import org.springframework.http.ResponseEntity;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -86,5 +88,25 @@ public class EmergencyControllerTest {
         assertNotNull(response.getBody());
         assertEquals(1, response.getBody().size());
         assertEquals("John Doe", response.getBody().get(0).getCitizenName());
+    }
+
+    @Test
+    void raiseDistress_withOutOfRangeCoordinates_throwsIllegalArgumentException() {
+        assertThrows(IllegalArgumentException.class, () ->
+                emergencyController.raiseDistress("John", "9999999999", "Help", UrgencyLevel.HIGH, 95.0, 77.5, null)
+        );
+    }
+
+    @Test
+    void getGridStats_returnsStatsPayload() {
+        GridStatsDto dto = new GridStatsDto(4, 2, 2, 1, 2, 3, 1, 2, 66.7, Map.of("FIRE", 1L));
+        when(matchingService.getGridStats()).thenReturn(dto);
+
+        ResponseEntity<GridStatsDto> response = emergencyController.getGridStats();
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertEquals(4, response.getBody().totalIncidents());
+        assertEquals(66.7, response.getBody().unitUtilizationPercent());
     }
 }
