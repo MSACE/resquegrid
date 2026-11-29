@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ResqueGrid | Live Emergency Response Command Console</title>
+    <title>ResqueGrid — Emergency Dispatch</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%232563eb'/%3E%3Cstop offset='100%25' stop-color='%234f46e5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='40' height='40' rx='11' fill='url(%23g)'/%3E%3Cpath d='M13 8v24M27 8v24M8 13h24M8 27h24' stroke='rgba(255,255,255,0.22)' stroke-width='1.2'/%3E%3Cpath d='M20 9.5l8 3.2v6.6c0 5.4-3.4 9.9-8 11.7-4.6-1.8-8-6.3-8-11.7v-6.6l8-3.2z' fill='rgba(255,255,255,0.14)' stroke='%23fff' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M20 15.5v8M16 19.5h8' stroke='%23fff' stroke-width='2.3' stroke-linecap='round'/%3E%3C/svg%3E">
     
     <!-- Modern Typography & Icons -->
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Plus+Jakarta+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
@@ -17,31 +18,31 @@
     
     <style>
         :root {
-            --bg-obsidian: #060913;
-            --panel-glass: rgba(10, 16, 35, 0.75);
-            --border-glow: rgba(59, 130, 246, 0.2);
-            --text-primary: #f3f4f6;
-            --text-secondary: #9ca3af;
+            --bg-obsidian: #f8fafc;
+            --panel-glass: rgba(255, 255, 255, 0.85);
+            --border-glow: rgba(226, 232, 240, 0.8);
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
             
             /* Curated Urgency Colors */
-            --color-critical: #ef4444;
-            --color-critical-gradient: linear-gradient(135deg, #ef4444, #f43f5e);
-            --color-high: #f59e0b;
-            --color-high-gradient: linear-gradient(135deg, #f59e0b, #d97706);
-            --color-medium: #06b6d4;
-            --color-medium-gradient: linear-gradient(135deg, #06b6d4, #0891b2);
-            --color-low: #10b981;
-            --color-low-gradient: linear-gradient(135deg, #10b981, #059669);
+            --color-critical: #dc2626;
+            --color-critical-gradient: linear-gradient(135deg, #dc2626, #ef4444);
+            --color-high: #d97706;
+            --color-high-gradient: linear-gradient(135deg, #d97706, #f59e0b);
+            --color-medium: #0891b2;
+            --color-medium-gradient: linear-gradient(135deg, #0891b2, #06b6d4);
+            --color-low: #059669;
+            --color-low-gradient: linear-gradient(135deg, #059669, #10b981);
             
             /* Responder Colors */
-            --color-responder: #3b82f6;
-            --color-available: #10b981;
-            --color-busy: #f59e0b;
-            --color-offline: #6b7280;
+            --color-responder: #2563eb;
+            --color-available: #059669;
+            --color-busy: #d97706;
+            --color-offline: #64748b;
 
-            --accent-blue: #3b82f6;
-            --accent-glowing: #60a5fa;
-            --accent-gradient: linear-gradient(135deg, #3b82f6, #6366f1);
+            --accent-blue: #2563eb;
+            --accent-glowing: #3b82f6;
+            --accent-gradient: linear-gradient(135deg, #2563eb, #4f46e5);
         }
 
         * {
@@ -62,8 +63,8 @@
 
         /* Header Console */
         header {
-            background: rgba(8, 12, 28, 0.9);
-            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            background: rgba(255, 255, 255, 0.95);
+            border-bottom: 1px solid #e2e8f0;
             padding: 1rem 2rem;
             display: flex;
             justify-content: space-between;
@@ -71,38 +72,52 @@
             z-index: 100;
             backdrop-filter: blur(10px);
         }
-
+ 
         .logo-section {
             display: flex;
             align-items: center;
             gap: 0.75rem;
+            flex-shrink: 0;
         }
 
-        .logo-icon {
-            font-size: 1.75rem;
-            background: var(--accent-gradient);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            filter: drop-shadow(0 0 10px rgba(59, 130, 246, 0.5));
-            animation: pulse-glow 2s infinite ease-in-out;
+        .brand-mark-svg {
+            width: 38px;
+            height: 38px;
+            flex-shrink: 0;
+            filter: drop-shadow(0 4px 10px rgba(37, 99, 235, 0.25));
+            transition: transform 0.25s ease;
+        }
+
+        .logo-section:hover .brand-mark-svg {
+            transform: scale(1.04);
+        }
+
+        .logo-wordmark-wrap {
+            display: flex;
+            align-items: center;
         }
 
         .logo-title {
             font-family: 'Outfit', sans-serif;
             font-weight: 800;
-            font-size: 1.5rem;
-            letter-spacing: 0.5px;
-            background: linear-gradient(to right, #ffffff, #93c5fd);
+            font-size: 1.42rem;
+            letter-spacing: -0.3px;
+            color: #0f172a;
+            white-space: nowrap;
+        }
+
+        .logo-title .brand-accent {
+            background: var(--accent-gradient);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
         }
-
+ 
         .system-status {
             display: flex;
             align-items: center;
             gap: 1.5rem;
         }
-
+ 
         .status-badge {
             background: rgba(16, 185, 129, 0.15);
             border: 1px solid rgba(16, 185, 129, 0.3);
@@ -116,7 +131,7 @@
             align-items: center;
             gap: 0.35rem;
         }
-
+ 
         .status-dot {
             width: 6px;
             height: 6px;
@@ -126,19 +141,19 @@
             box-shadow: 0 0 8px #10b981;
             animation: pulse-glow 1.5s infinite;
         }
-
+ 
         .active-counter {
             font-size: 0.875rem;
             color: var(--text-secondary);
             font-weight: 500;
         }
-
+ 
         .active-counter span {
-            color: var(--accent-glowing);
+            color: var(--accent-blue);
             font-weight: 700;
             font-family: 'Outfit', sans-serif;
         }
-
+ 
         /* Real-time WebSockets Live Alert Toast */
         .event-toast {
             position: absolute;
@@ -150,7 +165,7 @@
             border-radius: 8px;
             font-weight: 600;
             font-size: 0.85rem;
-            box-shadow: 0 10px 25px rgba(239, 68, 68, 0.4);
+            box-shadow: 0 10px 25px rgba(239, 68, 68, 0.2);
             display: flex;
             align-items: center;
             gap: 0.5rem;
@@ -160,30 +175,33 @@
             opacity: 0;
             transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
         }
-
+ 
         .event-toast.show {
             transform: translateY(0);
             opacity: 1;
         }
-
+ 
         .event-toast.responder-toast {
             background: rgba(16, 185, 129, 0.95);
-            box-shadow: 0 10px 25px rgba(16, 185, 129, 0.4);
+            box-shadow: 0 10px 25px rgba(16, 185, 129, 0.2);
         }
-
+ 
         /* Grid Layout */
         .console-body {
             display: flex;
             flex: 1;
             position: relative;
+            overflow: hidden;
         }
-
+ 
         /* Sidebar Glassmorphic */
         .sidebar {
             width: 440px;
+            height: 100%;
+            max-height: 100%;
             background: var(--panel-glass);
             border-right: 1px solid var(--border-glow);
-            box-shadow: 10px 0 30px rgba(0, 0, 0, 0.5);
+            box-shadow: 4px 0 20px rgba(15, 23, 42, 0.05);
             z-index: 90;
             backdrop-filter: blur(20px);
             display: flex;
@@ -191,7 +209,7 @@
             overflow-y: auto;
             transition: all 0.3s ease;
         }
-
+ 
         /* Custom Scrollbar for Sidebar */
         .sidebar::-webkit-scrollbar {
             width: 6px;
@@ -200,20 +218,20 @@
             background: transparent;
         }
         .sidebar::-webkit-scrollbar-thumb {
-            background: rgba(59, 130, 246, 0.2);
+            background: rgba(37, 99, 235, 0.15);
             border-radius: 3px;
         }
         .sidebar::-webkit-scrollbar-thumb:hover {
-            background: rgba(59, 130, 246, 0.4);
+            background: rgba(37, 99, 235, 0.3);
         }
-
+ 
         /* Form Tabs switcher */
         .tab-switcher {
             display: flex;
-            background: rgba(17, 24, 39, 0.6);
-            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            background: #f1f5f9;
+            border-bottom: 1px solid #e2e8f0;
         }
-
+ 
         .tab-btn {
             flex: 1;
             background: transparent;
@@ -228,23 +246,23 @@
             text-align: center;
             border-bottom: 2px solid transparent;
         }
-
+ 
         .tab-btn:hover {
-            color: #ffffff;
-            background: rgba(255, 255, 255, 0.02);
+            color: var(--text-primary);
+            background: rgba(15, 23, 42, 0.02);
         }
-
+ 
         .tab-btn.active {
-            color: var(--accent-glowing);
+            color: var(--accent-blue);
             border-bottom-color: var(--accent-blue);
-            background: rgba(59, 130, 246, 0.05);
+            background: #ffffff;
         }
-
+ 
         .sidebar-section {
             padding: 1.5rem;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            border-bottom: 1px solid #e2e8f0;
         }
-
+ 
         .section-title {
             font-family: 'Outfit', sans-serif;
             font-size: 1.1rem;
@@ -253,24 +271,24 @@
             display: flex;
             align-items: center;
             gap: 0.5rem;
-            color: #ffffff;
+            color: var(--text-primary);
         }
-
+ 
         .section-title i {
-            color: var(--accent-glowing);
+            color: var(--accent-blue);
         }
-
+ 
         /* Forms Styling */
         .form-group {
             margin-bottom: 1rem;
         }
-
+ 
         .form-row {
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 1rem;
         }
-
+ 
         label {
             display: block;
             font-size: 0.75rem;
@@ -280,11 +298,11 @@
             text-transform: uppercase;
             letter-spacing: 0.5px;
         }
-
+ 
         input, select, textarea {
             width: 100%;
-            background: rgba(17, 24, 39, 0.8);
-            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
             border-radius: 8px;
             color: var(--text-primary);
             padding: 0.65rem 0.85rem;
@@ -292,12 +310,12 @@
             font-size: 0.875rem;
             transition: all 0.3s ease;
         }
-
+ 
         input:focus, select:focus, textarea:focus {
             outline: none;
             border-color: var(--accent-blue);
-            box-shadow: 0 0 10px rgba(59, 130, 246, 0.25);
-            background: rgba(17, 24, 39, 0.95);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+            background: #ffffff;
         }
 
         textarea {
@@ -354,16 +372,16 @@
         }
 
         .btn-secondary {
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            box-shadow: none;
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
             color: var(--text-primary);
         }
 
         .btn-secondary:hover {
-            background: rgba(255, 255, 255, 0.1);
-            border-color: rgba(255, 255, 255, 0.2);
-            box-shadow: none;
+            background: #e2e8f0;
+            border-color: #cbd5e1;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
         }
 
         /* Filter Controls Styling */
@@ -401,20 +419,22 @@
         }
 
         .feed-toggle-btn {
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
             border-radius: 4px;
             color: var(--text-secondary);
             font-size: 0.7rem;
             padding: 0.2rem 0.5rem;
             cursor: pointer;
             font-weight: 600;
+            transition: all 0.2s ease;
         }
 
         .feed-toggle-btn.active {
-            color: var(--accent-glowing);
-            background: rgba(59, 130, 246, 0.15);
-            border-color: rgba(59, 130, 246, 0.3);
+            color: #ffffff;
+            background: var(--accent-gradient);
+            border-color: transparent;
+            box-shadow: 0 2px 4px rgba(37, 99, 235, 0.25);
         }
 
         .incident-feed {
@@ -427,26 +447,28 @@
         }
 
         .incident-card {
-            background: rgba(255, 255, 255, 0.02);
-            border: 1px solid rgba(255, 255, 255, 0.05);
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
             border-left: 4px solid var(--accent-blue);
             border-radius: 8px;
             padding: 0.85rem 1rem;
             cursor: pointer;
-            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
             position: relative;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
         }
 
-        .incident-card:hover, .incident-card.selected {
-            background: rgba(255, 255, 255, 0.04);
-            border-color: rgba(255, 255, 255, 0.1);
-            transform: scale(1.02);
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.25);
+        .incident-card:hover {
+            background: #f8fafc;
+            border-color: #cbd5e1;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
         }
 
         .incident-card.selected {
-            background: rgba(59, 130, 246, 0.05);
-            border-color: rgba(59, 130, 246, 0.3);
+            background: rgba(37, 99, 235, 0.03);
+            border-color: var(--accent-blue);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.05);
         }
 
         .incident-card.critical { border-left-color: var(--color-critical); }
@@ -470,7 +492,7 @@
         .card-name {
             font-weight: 600;
             font-size: 0.9rem;
-            color: #ffffff;
+            color: var(--text-primary);
         }
 
         .card-urgency {
@@ -482,14 +504,26 @@
             letter-spacing: 0.5px;
         }
 
-        .card-urgency.critical { background: rgba(239, 68, 68, 0.15); color: var(--color-critical); }
-        .card-urgency.high { background: rgba(245, 158, 11, 0.15); color: var(--color-high); }
-        .card-urgency.medium { background: rgba(6, 182, 212, 0.15); color: var(--color-medium); }
-        .card-urgency.low { background: rgba(16, 185, 129, 0.15); color: var(--color-low); }
+        .card-urgency.critical { background: rgba(220, 38, 38, 0.1); color: var(--color-critical); }
+        .card-urgency.high { background: rgba(217, 119, 6, 0.1); color: var(--color-high); }
+        .card-urgency.medium { background: rgba(8, 145, 178, 0.1); color: var(--color-medium); }
+        .card-urgency.low { background: rgba(5, 150, 105, 0.1); color: var(--color-low); }
 
-        .card-urgency.available { background: rgba(16, 185, 129, 0.15); color: var(--color-available); }
-        .card-urgency.busy { background: rgba(245, 158, 11, 0.15); color: var(--color-busy); }
-        .card-urgency.offline { background: rgba(107, 114, 128, 0.15); color: var(--color-offline); }
+        .card-urgency.available { background: rgba(5, 150, 105, 0.1); color: var(--color-available); }
+        .card-urgency.busy { background: rgba(217, 119, 6, 0.1); color: var(--color-busy); }
+        .card-urgency.offline { background: rgba(100, 116, 139, 0.1); color: var(--color-offline); }
+
+        .card-category {
+            font-size: 0.65rem;
+            font-weight: 700;
+            padding: 0.12rem 0.45rem;
+            border-radius: 9999px;
+            text-transform: uppercase;
+            background: rgba(37, 99, 235, 0.08);
+            color: #2563eb;
+            border: 1px solid rgba(37, 99, 235, 0.2);
+            margin-right: 0.35rem;
+        }
 
         .card-desc {
             font-size: 0.8rem;
@@ -532,51 +566,143 @@
             left: 70px;
             z-index: 1000;
             display: flex;
+            flex-wrap: wrap;
+            max-width: calc(100% - 290px);
             gap: 10px;
         }
 
         .map-badge-btn {
-            background: rgba(10, 16, 35, 0.9);
-            border: 1px solid var(--border-glow);
+            background: rgba(255, 255, 255, 0.9);
+            border: 1px solid #cbd5e1;
             color: var(--text-primary);
-            padding: 0.5rem 1rem;
+            padding: 0.5rem 0.9rem;
             border-radius: 8px;
             font-family: 'Outfit', sans-serif;
             font-weight: 600;
             font-size: 0.8rem;
+            white-space: nowrap;
             cursor: pointer;
             backdrop-filter: blur(10px);
             transition: all 0.3s ease;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
             display: flex;
             align-items: center;
             gap: 0.4rem;
         }
 
-        .map-badge-btn:hover, .map-badge-btn.active {
-            border-color: var(--accent-blue);
-            color: var(--accent-glowing);
-            background: rgba(59, 130, 246, 0.15);
-            box-shadow: 0 4px 20px rgba(59, 130, 246, 0.4);
+        /* Floating ResqueGrid Brand Logo on Map */
+        .floating-brand-logo {
+            position: absolute;
+            top: 18px;
+            right: 20px;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            padding: 0.5rem 0.95rem 0.5rem 0.7rem;
+            background: rgba(255, 255, 255, 0.92);
+            border: 1px solid rgba(203, 213, 225, 0.9);
+            border-radius: 14px;
+            backdrop-filter: blur(12px);
+            box-shadow: 0 10px 28px rgba(37, 99, 235, 0.16), 0 2px 6px rgba(15, 23, 42, 0.06);
+            cursor: pointer;
+            user-select: none;
+            animation: float-logo 3.6s ease-in-out infinite;
+            transition: box-shadow 0.25s ease, border-color 0.25s ease;
         }
 
-        /* SMS Broadcast Hub Terminal on Bottom-Right */
+        .floating-brand-logo:hover {
+            border-color: var(--accent-blue);
+            box-shadow: 0 14px 32px rgba(37, 99, 235, 0.24), 0 4px 10px rgba(15, 23, 42, 0.08);
+        }
+
+        .floating-logo-mark {
+            width: 32px;
+            height: 32px;
+            border-radius: 9px;
+            background: var(--accent-gradient);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+            position: relative;
+        }
+
+        .floating-logo-mark::after {
+            content: '';
+            position: absolute;
+            top: -2px;
+            right: -2px;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #10b981;
+            border: 1.5px solid #ffffff;
+            box-shadow: 0 0 6px #10b981;
+        }
+
+        .floating-logo-text {
+            display: flex;
+            flex-direction: column;
+            line-height: 1.1;
+        }
+
+        .floating-logo-name {
+            font-family: 'Outfit', sans-serif;
+            font-weight: 800;
+            font-size: 0.98rem;
+            letter-spacing: 0.3px;
+            background: linear-gradient(135deg, #0f172a, #2563eb);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .floating-logo-sub {
+            font-size: 0.62rem;
+            font-weight: 700;
+            letter-spacing: 0.8px;
+            color: #64748b;
+            text-transform: uppercase;
+            margin-top: 2px;
+        }
+
+        @media (max-width: 1000px) {
+            .map-toggle-container {
+                top: 82px;
+                left: 12px;
+                max-width: calc(100% - 24px);
+                gap: 6px;
+            }
+            .map-badge-btn {
+                padding: 0.4rem 0.7rem;
+                font-size: 0.75rem;
+            }
+        }
+
+        .map-badge-btn:hover, .map-badge-btn.active {
+            border-color: var(--accent-blue);
+            color: var(--accent-blue);
+            background: rgba(37, 99, 235, 0.08);
+            box-shadow: 0 4px 15px rgba(37, 99, 235, 0.15);
+        }
+
+        /* Dispatch Alerts Box on Bottom-Right */
         .sms-terminal {
             position: absolute;
             bottom: 20px;
             right: 20px;
             width: 380px;
             height: 200px;
-            background: rgba(6, 9, 19, 0.92);
-            border: 1px solid rgba(59, 130, 246, 0.25);
-            border-radius: 12px;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
             z-index: 1000;
-            backdrop-filter: blur(15px);
             display: flex;
             flex-direction: column;
             overflow: hidden;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
-            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+            transition: all 0.25s ease;
         }
 
         .sms-terminal.minimized {
@@ -585,9 +711,9 @@
         }
 
         .terminal-header {
-            background: rgba(10, 16, 35, 0.95);
-            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-            padding: 0.5rem 1rem;
+            background: #ffffff;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 0.55rem 0.9rem;
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -595,70 +721,72 @@
         }
 
         .terminal-title {
-            font-family: 'Outfit', sans-serif;
-            font-size: 0.75rem;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 0.78rem;
             font-weight: 700;
-            letter-spacing: 0.5px;
-            text-transform: uppercase;
-            color: var(--accent-glowing);
+            letter-spacing: 0.2px;
+            color: #000000;
             display: flex;
             align-items: center;
-            gap: 0.35rem;
+            gap: 0.4rem;
         }
 
         .terminal-controls {
             display: flex;
             gap: 0.5rem;
             font-size: 0.75rem;
-            color: var(--text-secondary);
+            color: #000000;
         }
 
         .terminal-body {
             flex: 1;
-            padding: 0.75rem 1rem;
+            padding: 0.75rem 0.9rem;
             overflow-y: auto;
-            font-family: monospace;
-            font-size: 0.7rem;
-            line-height: 1.4;
-            color: #34d399;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 0.75rem;
+            line-height: 1.45;
+            color: #000000;
+            background: #ffffff;
             display: flex;
             flex-direction: column;
             gap: 0.5rem;
         }
 
         .sms-log-item {
-            border-bottom: 1px dashed rgba(52, 211, 153, 0.15);
-            padding-bottom: 0.35rem;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 0.4rem;
+            color: #000000;
         }
 
         .sms-time {
-            color: #60a5fa;
+            color: #000000;
+            font-weight: 600;
             margin-right: 0.35rem;
         }
 
         /* Custom Leaflet Styling */
         .leaflet-popup-content-wrapper {
-            background: rgba(10, 16, 35, 0.95) !important;
-            border: 1px solid var(--border-glow) !important;
+            background: #ffffff !important;
+            border: 1px solid #e2e8f0 !important;
             color: var(--text-primary) !important;
             backdrop-filter: blur(10px);
             border-radius: 12px !important;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5) !important;
+            box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08) !important;
             font-family: inherit;
         }
 
         .leaflet-popup-tip {
-            background: rgba(10, 16, 35, 0.95) !important;
-            border: 1px solid var(--border-glow) !important;
+            background: #ffffff !important;
+            border: 1px solid #e2e8f0 !important;
         }
 
         .leaflet-popup-content h3 {
             font-family: 'Outfit', sans-serif;
             font-size: 1rem;
             font-weight: 600;
-            color: #ffffff;
+            color: var(--text-primary);
             margin-bottom: 0.35rem;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            border-bottom: 1px solid #e2e8f0;
             padding-bottom: 0.35rem;
         }
 
@@ -669,7 +797,7 @@
         }
 
         .leaflet-popup-content strong {
-            color: #ffffff;
+            color: var(--text-primary);
         }
 
         .leaflet-routing-container {
@@ -779,6 +907,15 @@
             }
         }
 
+        @keyframes float-logo {
+            0%, 100% {
+                transform: translateY(0px);
+            }
+            50% {
+                transform: translateY(-5px);
+            }
+        }
+
         .info-tip {
             background: rgba(59, 130, 246, 0.08);
             border: 1px dashed rgba(59, 130, 246, 0.3);
@@ -812,24 +949,34 @@
 </head>
 <body>
 
-    <!-- Real-time WebSockets Live Alert Toast -->
+    <!-- Live Alert Toast -->
     <div id="live-toast" class="event-toast">
         <i class="fa-solid fa-triangle-exclamation"></i>
-        <span id="toast-text">Real-time distress node received!</span>
+        <span id="toast-text">New incident reported.</span>
     </div>
 
     <!-- Header Console -->
     <header>
         <div class="logo-section">
-            <i class="fa-solid fa-satellite-dish logo-icon"></i>
-            <div class="logo-title">ResqueGrid</div>
+            <svg class="brand-mark-svg" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="ResqueGrid Logo">
+                <defs>
+                    <linearGradient id="rgHeaderGrad" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stop-color="#2563eb"/>
+                        <stop offset="100%" stop-color="#4f46e5"/>
+                    </linearGradient>
+                </defs>
+                <rect x="1" y="1" width="38" height="38" rx="11" fill="url(#rgHeaderGrad)"/>
+                <path d="M13 7V33M27 7V33M7 13H33M7 27H33" stroke="rgba(255,255,255,0.2)" stroke-width="1.1"/>
+                <path d="M20 9L28.5 12.4V19.4C28.5 25.1 24.9 29.8 20 31.6C15.1 29.8 11.5 25.1 11.5 19.4V12.4L20 9Z" fill="rgba(255,255,255,0.14)" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"/>
+                <path d="M20 15.2V24.4M15.4 19.8H24.6" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
+            </svg>
+            <div class="logo-wordmark-wrap">
+                <div class="logo-title">Resque<span class="brand-accent">Grid</span></div>
+            </div>
         </div>
         <div class="system-status">
-            <div class="status-badge">
-                <span class="status-dot"></span> COORD MATRIX SYNCED (WS)
-            </div>
             <div class="active-counter">
-                Distress: <span id="incident-count">0</span> | Units: <span id="responder-count" style="color: var(--color-available);">0</span>
+                Incidents: <span id="incident-count">0</span> | Units: <span id="responder-count" style="color: var(--color-available);">0</span> | Utilization: <span id="utilization-pct" style="color: var(--accent-blue);">0%</span>
             </div>
         </div>
     </header>
@@ -841,20 +988,34 @@
             <!-- Tab Switcher -->
             <div class="tab-switcher">
                 <button class="tab-btn active" id="tab-distress" onclick="switchFormTab('distress')">
-                    <i class="fa-solid fa-bell-slash"></i> Raise Distress
+                    <i class="fa-solid fa-clipboard-list"></i> Log Incident
                 </button>
                 <button class="tab-btn" id="tab-responder" onclick="switchFormTab('responder')">
-                    <i class="fa-solid fa-truck-medical"></i> Register Unit
+                    <i class="fa-solid fa-truck-medical"></i> Add Active Unit
+                </button>
+                <button class="tab-btn" id="tab-voice" onclick="switchFormTab('voice')">
+                    <i class="fa-solid fa-microphone"></i> Voice Intake
                 </button>
             </div>
 
             <!-- Section 1A: Raise Alert Form -->
             <div class="sidebar-section" id="form-container-distress">
                 <div class="section-title">
-                    <i class="fa-solid fa-triangle-exclamation"></i> Broadcast Distress Node
+                    <i class="fa-solid fa-clipboard-list"></i> Create New Incident Report
                 </div>
                 
                 <form id="raise-form">
+                    <!-- Auto-Submit Status Banner -->
+                    <div id="auto-submit-banner" style="display: none; margin-bottom: 1rem; padding: 0.65rem 0.85rem; border-radius: var(--radius-sm); font-size: 0.75rem; font-weight: 600; align-items: center; justify-content: space-between; gap: 0.5rem; border: 1px solid rgba(16, 185, 129, 0.3); background: rgba(16, 185, 129, 0.08); color: #34d399;">
+                        <div style="display: flex; align-items: center; gap: 0.5rem;">
+                            <i class="fa-solid fa-clock" id="auto-submit-banner-icon" style="color: #2563eb;"></i>
+                            <span id="auto-submit-banner-text">Submitting report in 2.0s...</span>
+                        </div>
+                        <div style="display: flex; gap: 0.35rem;">
+                            <button type="button" onclick="submitRaiseForm()" style="background: var(--accent-glowing); color: #ffffff; font-weight: 700; border: none; border-radius: 4px; padding: 2px 8px; font-size: 0.7rem; cursor: pointer;">Submit Now</button>
+                            <button type="button" onclick="hardCancelAutoSubmit()" style="background: transparent; color: var(--text-secondary); border: 1px solid #64748b; border-radius: 4px; padding: 2px 8px; font-size: 0.7rem; cursor: pointer;">Cancel</button>
+                        </div>
+                    </div>
                     <div class="form-group">
                         <label for="citizenName">Citizen Name</label>
                         <input type="text" id="citizenName" placeholder="Enter Full Name" required>
@@ -899,8 +1060,14 @@
                         </div>
                     </div>
 
+                    <div class="form-group">
+                        <button type="button" class="btn btn-secondary" id="btn-gps-detect" style="font-size: 0.75rem; padding: 0.35rem 0.5rem; display: flex; align-items: center; justify-content: center; gap: 0.35rem; width: 100%;">
+                            <i class="fa-solid fa-location-arrow" style="color: var(--accent-glowing);"></i> Use My Current Location
+                        </button>
+                    </div>
+
                     <button type="submit" class="btn" id="submit-alert-btn">
-                        <i class="fa-solid fa-triangle-exclamation"></i> Broadcast Alert Node
+                        <i class="fa-solid fa-paper-plane"></i> Submit Incident Report
                     </button>
                 </form>
             </div>
@@ -908,7 +1075,7 @@
             <!-- Section 1B: Register Responder Form -->
             <div class="sidebar-section" id="form-container-responder" style="display: none;">
                 <div class="section-title">
-                    <i class="fa-solid fa-truck-shield"></i> Register Rescue Unit
+                    <i class="fa-solid fa-truck-shield"></i> Add Emergency Responder
                 </div>
                 
                 <form id="responder-form">
@@ -946,7 +1113,7 @@
                         <div class="form-group">
                             <label>&nbsp;</label>
                             <div class="info-tip" style="padding: 0.35rem; font-size: 0.65rem;">
-                                <i class="fa-solid fa-satellite"></i> Automatic K-NN dispatch sector
+                                <i class="fa-solid fa-circle-info"></i> Auto-dispatch coverage range
                             </div>
                         </div>
                     </div>
@@ -963,40 +1130,131 @@
                     </div>
 
                     <button type="submit" class="btn" id="submit-responder-btn" style="background: linear-gradient(135deg, #10b981, #059669); box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);">
-                        <i class="fa-solid fa-circle-check"></i> Register Rescue Unit
+                        <i class="fa-solid fa-circle-check"></i> Add Active Unit
                     </button>
                 </form>
             </div>
 
-            <!-- Section 2: Sector Scan -->
+            <!-- Section 1C: Voice Intake Panel -->
+            <div class="sidebar-section" id="form-container-voice" style="display: none;">
+                <div class="section-title">
+                    <i class="fa-solid fa-microphone"></i> Voice &amp; Call Intake
+                </div>
+                
+                <!-- Voice Dictation -->
+                <div class="form-group" style="background: rgba(59, 130, 246, 0.05); border: 1px dashed var(--border-glow); padding: 1rem; border-radius: 8px; margin-bottom: 1.5rem;">
+                    <label style="color: var(--accent-blue); font-weight: 700; display: flex; align-items: center; gap: 0.35rem;">
+                        <i class="fa-solid fa-microphone" style="color: #ef4444; font-size: 0.7rem;"></i> 1. Voice Dictation
+                    </label>
+                    <p style="font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 0.75rem;">Dictate incident details. Speak name, contact number, coordinates, and emergency details.</p>
+                    
+                    <div class="form-row" style="margin-bottom: 0.75rem;">
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label for="micLanguage">Speech Language</label>
+                            <select id="micLanguage" style="padding: 0.45rem; font-size: 0.8rem; height: 36px; background: #ffffff; border: 1px solid #cbd5e1; color: var(--text-primary); border-radius: 8px;">
+                                <option value="en-US" selected>English (United States)</option>
+                                <option value="hi-IN">Hindi (India) / हिंदी</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0; display: flex; align-items: flex-end;">
+                            <button type="button" class="btn" id="btn-toggle-mic" style="height: 36px; padding: 0.5rem 1rem; background: linear-gradient(135deg, #ef4444, #f43f5e); box-shadow: 0 4px 10px rgba(239, 68, 68, 0.3); font-size: 0.8rem;">
+                                <i class="fa-solid fa-microphone"></i> Start Dictation
+                            </button>
+                        </div>
+                    </div>
+ 
+                    <div class="form-group">
+                        <label>Speech Transcript (Editable - type or paste here)</label>
+                        <div id="dictation-transcript" contenteditable="true" style="min-height: 60px; max-height: 100px; overflow-y: auto; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.5rem; font-size: 0.75rem; color: var(--text-primary); font-style: italic; line-height: 1.35;">
+                            No dictation captured yet... Click button and start speaking.
+                        </div>
+                    </div>
+
+                    <div style="display: flex; gap: 0.5rem; margin-top: 0.5rem;">
+                        <button type="button" class="btn btn-secondary" id="btn-autofill-voice" style="flex: 1; font-size: 0.8rem; padding: 0.5rem;" disabled>
+                            <i class="fa-solid fa-arrow-right-to-bracket"></i> Extract &amp; Fill Form
+                        </button>
+                    </div>
+
+                    <!-- Sample Transcripts -->
+                    <div style="margin-top: 0.85rem; padding: 0.65rem; background: rgba(248, 250, 252, 0.04); border: 1px dashed rgba(203, 213, 225, 0.3); border-radius: 6px;">
+                        <div style="font-size: 0.7rem; font-weight: 700; color: var(--accent-blue); margin-bottom: 0.4rem; display: flex; align-items: center; gap: 0.35rem;">
+                            <i class="fa-solid fa-file-lines"></i> Sample Voice Transcripts:
+                        </div>
+                        <div style="display: flex; flex-direction: column; gap: 0.35rem;">
+                            <button type="button" class="btn btn-secondary" onclick="runQuickSpeechPreset('Citizen: Rajesh Sharma. Phone: +91-98765-43210. Heavy water-logging and flash flood near Indiranagar. Immediate evacuation boat needed. Critical urgency. Location 12.9780, 77.6400')" style="font-size: 0.7rem; padding: 0.3rem 0.5rem; text-align: left; justify-content: flex-start; background: #ffffff; color: var(--text-primary); border: 1px solid #cbd5e1;">
+                                <strong>Flood:</strong> Rajesh Sharma (Indiranagar) — CRITICAL
+                            </button>
+                            <button type="button" class="btn btn-secondary" onclick="runQuickSpeechPreset('Citizen: Priya Patel. Phone: +91-98451-23456. Elderly patient collapsed with severe breathing difficulty at MG Road coordinate 12.9750, 77.6050. High urgency.')" style="font-size: 0.7rem; padding: 0.3rem 0.5rem; text-align: left; justify-content: flex-start; background: #ffffff; color: var(--text-primary); border: 1px solid #cbd5e1;">
+                                <strong>Medical:</strong> Priya Patel (MG Road) — HIGH
+                            </button>
+                            <button type="button" class="btn btn-secondary" onclick="runQuickSpeechPreset('Citizen: Amit Kumar. Phone: +91-98123-45678. Commercial structure fire at Koramangala 5th block coordinate 12.9350, 77.6200. Fire rescue unit requested. Critical urgency.')" style="font-size: 0.7rem; padding: 0.3rem 0.5rem; text-align: left; justify-content: flex-start; background: #ffffff; color: var(--text-primary); border: 1px solid #cbd5e1;">
+                                <strong>Fire:</strong> Amit Kumar (Koramangala) — CRITICAL
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Inbound Call Webhook -->
+                <div class="form-group">
+                    <label style="color: var(--accent-blue); font-weight: 700; margin-bottom: 0.5rem;">2. Inbound Call Webhook</label>
+                    <p style="font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 0.75rem;">Submit a test call payload through the translation and dispatch queue.</p>
+                    
+                    <form id="voice-simulation-form">
+                        <div class="form-group">
+                            <label for="simFrom">Caller Phone Number</label>
+                            <input type="text" id="simFrom" value="+91-98765-43210" placeholder="e.g. +91-98765-43210" required>
+                        </div>
+                        <div class="form-row" style="margin-bottom: 1rem;">
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label for="simLat">Carrier Lat (Optional)</label>
+                                <input type="number" step="any" id="simLat" placeholder="e.g. 12.9800">
+                            </div>
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label for="simLon">Carrier Lon (Optional)</label>
+                                <input type="number" step="any" id="simLon" placeholder="e.g. 77.6000">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="simSpeech">Transcribed Speech Result</label>
+                            <textarea id="simSpeech" placeholder="e.g. Citizen: Rajesh. Help, there is a severe flood here. Location coordinates: 12.9716, 77.5946. Critical emergency." required style="height: 60px; font-family: inherit; font-size: 0.8rem;">Citizen: Rajesh. Help, there is a severe flood here. High urgency.</textarea>
+                        </div>
+                        <button type="submit" class="btn" id="btn-sim-voice" style="background: var(--accent-gradient); font-size: 0.85rem; padding: 0.65rem;">
+                            <i class="fa-solid fa-phone"></i> Send Test Call
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Section 2: Nearby Search -->
             <div class="sidebar-section">
                 <div class="section-title">
-                    <i class="fa-solid fa-radar"></i> Sector Query Scanner
+                    <i class="fa-solid fa-location-crosshairs"></i> Nearby Search
                 </div>
                 
                 <div class="form-row" style="margin-bottom: 1rem;">
                     <div class="form-group">
-                        <label for="scanRadius">Scan Radius (KM)</label>
+                        <label for="scanRadius">Radius (KM)</label>
                         <input type="number" step="any" id="scanRadius" value="5" min="0.1">
                     </div>
                     <div class="form-group">
                         <label>&nbsp;</label>
                         <button type="button" class="btn btn-secondary" id="btn-scan" style="height: 38px;">
-                            <i class="fa-solid fa-crosshairs"></i> Run Scan
+                            <i class="fa-solid fa-magnifying-glass-location"></i> Search Nearby
                         </button>
                     </div>
                 </div>
                 
                 <button type="button" class="btn btn-secondary" id="btn-clear-scan" style="display: none; font-size: 0.8rem; padding: 0.4rem;">
-                    <i class="fa-solid fa-xmark"></i> Clear Scan Filter
+                    <i class="fa-solid fa-xmark"></i> Clear Filter
                 </button>
             </div>
 
-            <!-- Section 3: Live Logs Feed -->
-            <div class="sidebar-section" style="flex: 1; border-bottom: none;">
+            <!-- Section 3: Active Feed -->
+            <div class="sidebar-section" style="border-bottom: none;">
                 <div class="feed-header-actions">
                     <div class="section-title" style="margin-bottom: 0;">
-                        <i class="fa-solid fa-wave-square"></i> Live Dispatch Console
+                        <i class="fa-solid fa-list-check"></i> Active Feed
                     </div>
                     <div>
                         <button class="feed-toggle-btn active" id="feed-toggle-distress">Incidents</button>
@@ -1019,10 +1277,10 @@
                     </select>
                 </div>
                 
-                <div class="incident-feed" id="logs-container" style="margin-top: 0.75rem;">
+                <div class="incident-feed" id="logs-container" style="margin-top: 0.75rem; max-height: 360px; overflow-y: auto;">
                     <div style="text-align: center; color: var(--text-secondary); padding: 2rem 0; font-size: 0.85rem;">
                         <i class="fa-solid fa-circle-notch fa-spin" style="margin-bottom: 0.5rem; font-size: 1.25rem;"></i><br>
-                        Connecting to coordination matrix...
+                        Loading incidents and units...
                     </div>
                 </div>
             </div>
@@ -1032,30 +1290,48 @@
         <!-- Right Panel - Interactive Map -->
         <div style="flex: 1; position: relative;">
             <div id="map"></div>
+
+            <!-- Floating ResqueGrid Brand Logo -->
+            <div class="floating-brand-logo" onclick="if (map) { map.flyTo([DEFAULT_LAT, DEFAULT_LON], 13); }" title="Click to recenter map">
+                <div class="floating-logo-mark">
+                    <svg width="20" height="20" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                        <path d="M13 7V33M27 7V33M7 13H33M7 27H33" stroke="rgba(255,255,255,0.28)" stroke-width="1.4"/>
+                        <path d="M20 9L28.5 12.4V19.4C28.5 25.1 24.9 29.8 20 31.6C15.1 29.8 11.5 25.1 11.5 19.4V12.4L20 9Z" fill="rgba(255,255,255,0.16)" stroke="#FFFFFF" stroke-width="2.1" stroke-linejoin="round"/>
+                        <path d="M20 15.2V24.4M15.4 19.8H24.6" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <div class="floating-logo-text">
+                    <span class="floating-logo-name">ResqueGrid</span>
+                    <span class="floating-logo-sub">Live Map</span>
+                </div>
+            </div>
             
-            <!-- Dynamic Heatmap Layer Toggle & Patrol Circles Toggle -->
+            <!-- Map Layer Toggles & Sample Data Loader -->
             <div class="map-toggle-container">
                 <button class="map-badge-btn" id="btn-toggle-heatmap">
-                    <i class="fa-solid fa-fire-flame-curved"></i> Hazard Heatmap: OFF
+                    <i class="fa-solid fa-fire-flame-curved"></i> Heatmap: OFF
                 </button>
                 <button class="map-badge-btn" id="btn-toggle-patrol">
-                    <i class="fa-solid fa-satellite-dish"></i> Patrol Circles: OFF
+                    <i class="fa-solid fa-circle-dot"></i> Coverage Radius: OFF
+                </button>
+                <button class="map-badge-btn" id="btn-demo-scenario" onclick="runLiveDemoSimulation()" title="Load sample responders and incidents">
+                    <i class="fa-solid fa-database" style="color: var(--accent-blue);"></i> Load Sample Data
                 </button>
             </div>
 
-            <!-- SMS Broadcast Notification Terminal Hub -->
+            <!-- Dispatch Notification Log -->
             <div class="sms-terminal minimized" id="sms-hub">
                 <div class="terminal-header" onclick="toggleSmsTerminal()">
                     <div class="terminal-title">
-                        <i class="fa-solid fa-tower-broadcast"></i> Citizen SMS Broadcast Center
+                        <i class="fa-solid fa-envelope"></i> Dispatch Alerts
                     </div>
                     <div class="terminal-controls">
-                        <i class="fa-solid fa-window-minimize" id="sms-toggle-icon"></i>
+                        <i class="fa-solid fa-window-maximize" id="sms-toggle-icon"></i>
                     </div>
                 </div>
                 <div class="terminal-body" id="sms-terminal-body">
                     <div class="sms-log-item">
-                        <span class="sms-time">[SYSTEM INITIALIZED]</span> Broadcast relay node is online. Standing by for incident triggers...
+                        <span class="sms-time">[Ready]</span> Dispatch notifications will appear here.
                     </div>
                 </div>
             </div>
@@ -1072,8 +1348,20 @@
     <script src="https://cdn.jsdelivr.net/npm/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
 
     <script>
-        const API_BASE = '/api/v1/emergency';
-        const API_RESPONDERS = '/api/v1/emergency/responders';
+        console.log("ResqueGrid initialized.");
+        
+        // Global client-side error handler (non-blocking console telemetry)
+        window.onerror = function(message, source, lineno, colno) {
+            console.error(`Runtime Error: ${message} at line ${lineno}:${colno} inside ${source}`);
+            return false;
+        };
+        window.onunhandledrejection = function(event) {
+            console.error(`Unhandled Promise Rejection: ${event.reason}`);
+        };
+
+        const BACKEND_URL = window.location.protocol.startsWith('http') ? '' : 'http://localhost:8081';
+        const API_BASE = BACKEND_URL + '/api/v1/emergency';
+        const API_RESPONDERS = BACKEND_URL + '/api/v1/emergency/responders';
 
         const DEFAULT_LAT = 12.9716;
         const DEFAULT_LON = 77.5946;
@@ -1097,6 +1385,74 @@
         let filteredIncidents = null; 
         let currentFeedView = 'distress'; 
         let selectedIncidentId = null;
+        let submitTimeout = null;
+        let autoSubmitInterval = null;
+        let autoSubmitTimeRemaining = 0;
+        let isAutoSubmitting = false;
+        
+        // ISOLATED hard auto-submit timer — NOTHING can cancel this except hardCancelAutoSubmit() or submitRaiseForm()
+        let _hardAutoSubmitTimer = null;
+        let _hardCountdownInterval = null;
+        
+        const AUTO_SUBMIT_DELAY = 2500;
+        
+        function getFirstInvalidField(form) {
+            const inputs = form.querySelectorAll('input, select, textarea');
+            for (let el of inputs) {
+                if (el.checkValidity && !el.checkValidity()) {
+                    const label = form.querySelector(`label[for="${el.id}"]`);
+                    return label ? label.textContent.trim() : (el.placeholder || el.id);
+                }
+            }
+            return null;
+        }
+
+        // Hard cancel — ONLY called by the explicit "Cancel" button on the banner
+        function hardCancelAutoSubmit() {
+            console.log('[Auto-Submit] USER clicked Cancel button. Killing timer.');
+            if (_hardAutoSubmitTimer) {
+                clearTimeout(_hardAutoSubmitTimer);
+                _hardAutoSubmitTimer = null;
+            }
+            if (_hardCountdownInterval) {
+                clearInterval(_hardCountdownInterval);
+                _hardCountdownInterval = null;
+            }
+            if (submitTimeout) {
+                clearTimeout(submitTimeout);
+                submitTimeout = null;
+            }
+            if (autoSubmitInterval) {
+                clearInterval(autoSubmitInterval);
+                autoSubmitInterval = null;
+            }
+            const banner = document.getElementById('auto-submit-banner');
+            if (banner) {
+                banner.style.display = 'flex';
+                banner.style.background = 'rgba(239, 68, 68, 0.05)';
+                banner.style.borderColor = 'rgba(239, 68, 68, 0.15)';
+                banner.style.color = '#ef4444';
+                const icon = document.getElementById('auto-submit-banner-icon');
+                if (icon) icon.className = 'fa-solid fa-circle-exclamation';
+                const text = document.getElementById('auto-submit-banner-text');
+                if (text) text.textContent = 'Auto-submit cancelled. Use manual submit.';
+            }
+            triggerEventToast('Auto-submit cancelled by user.', 'responder');
+        }
+
+        function cancelAutoSubmit(event) {
+            // This function is now a no-op for the hard timer.
+            // It only cleans up the legacy submitTimeout/autoSubmitInterval if they exist.
+            if (isAutoSubmitting) return;
+            if (submitTimeout) {
+                clearTimeout(submitTimeout);
+                submitTimeout = null;
+            }
+            if (autoSubmitInterval) {
+                clearInterval(autoSubmitInterval);
+                autoSubmitInterval = null;
+            }
+        }
 
         // Audio notification synthesizer (Web Audio API)
         const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -1127,16 +1483,14 @@
         // Display beautiful live event toast notification
         function triggerEventToast(text, type = 'distress') {
             const toast = document.getElementById('live-toast');
-            const toastText = document.getElementById('toast-text');
-            
-            toastText.textContent = text;
+            if (!toast) return;
             
             if (type === 'responder') {
                 toast.classList.add('responder-toast');
-                toast.innerHTML = `<i class="fa-solid fa-truck-shield"></i> <span>${text}</span>`;
+                toast.innerHTML = `<i class="fa-solid fa-truck-shield"></i> <span>${escapeHtml(text)}</span>`;
             } else {
                 toast.classList.remove('responder-toast');
-                toast.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> <span>${text}</span>`;
+                toast.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> <span>${escapeHtml(text)}</span>`;
             }
 
             toast.classList.add('show');
@@ -1151,12 +1505,16 @@
             const body = document.getElementById('sms-terminal-body');
             const time = new Date().toLocaleTimeString();
             
+            // Auto-link HTTP/HTTPS URLs in message after escaping HTML
+            let escapedMessage = escapeHtml(message);
+            let linkedMessage = escapedMessage.replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank" style="color: #2563eb; text-decoration: underline;">$1</a>');
+            
             const logItem = document.createElement('div');
             logItem.className = 'sms-log-item';
             logItem.innerHTML = `
                 <span class="sms-time">[${time}]</span> 
-                SMS sent to <strong>${escapeHtml(citizenName)} (${escapeHtml(phoneNumber)})</strong>:<br>
-                <span style="color: #34d399; font-style: italic;">"${escapeHtml(message)}"</span>
+                Alert for <strong>${escapeHtml(citizenName)} (${escapeHtml(phoneNumber)})</strong>:<br>
+                <span style="color: #000000;">${linkedMessage}</span>
             `;
 
             body.appendChild(logItem);
@@ -1185,13 +1543,13 @@
         let socket;
         function connectWebSocket() {
             const proto = window.location.protocol === 'https:' ? 'wss' : 'ws';
-            const host = window.location.host || 'localhost:8080';
+            const host = window.location.protocol.startsWith('http') ? window.location.host : 'localhost:8081';
             const wsUrl = `${proto}://${host}/ws/emergency`;
             
             socket = new WebSocket(wsUrl);
             
             socket.onopen = () => {
-                console.log("⚡ Real-time emergency coordination WebSocket synchronized.");
+                console.log("WebSocket connected.");
             };
             
             socket.onmessage = (event) => {
@@ -1205,12 +1563,13 @@
                         const distress = evt.data;
                         const coords = distress.location.coordinates;
                         
-                        triggerEventToast(`CRITICAL: Real-time alert broadcast from ${distress.citizenName}!`);
+                        triggerEventToast(`New incident reported by ${distress.citizenName}`);
+                        speakAlertText(`Emergency alert. New incident reported for ${distress.citizenName}. Details: ${distress.description}`);
                         
                         logSmsBroadcast(
                             distress.citizenName, 
                             distress.phoneNumber, 
-                            `ResqueGrid Alert: Emergency coordinates received in sectors. Help is being coordinated.`
+                            `Incident #${distress.id || ''} registered. Searching for nearby responders.`
                         );
 
                         const pulseRing = L.circle([coords[1], coords[0]], {
@@ -1225,8 +1584,6 @@
                         setTimeout(() => map.removeLayer(pulseRing), 4000);
                         fetchGridData();
                     } else if (evt.eventType === 'AUTO_DISPATCH') {
-                        // NEW: Autonomous Dispatch WebSocket Event Handler!
-                        // Play urgent alert siren sound
                         playPingSound(987.77, 0.2); // B5
                         setTimeout(() => playPingSound(1318.51, 0.4), 150); // E6
                         
@@ -1236,9 +1593,16 @@
                         const distCoords = distress.location.coordinates;
                         const respCoords = responder.location.coordinates;
                         
-                        triggerEventToast(`AUTO-DISPATCH ACTIVE: ${responder.name} dispatched to ${distress.citizenName}!`, 'responder');
+                        triggerEventToast(`Assigned ${responder.name} to ${distress.citizenName}`, 'responder');
+                        speakAlertText(`Unit ${responder.name} assigned to ${distress.citizenName}.`);
                         
-                        // Draw shockwave circular visual alert on map
+                        const mapsUrl = `https://www.google.com/maps/dir/?api=1&origin=${respCoords[1]},${respCoords[0]}&destination=${distCoords[1]},${distCoords[0]}&travelmode=driving`;
+                        logSmsBroadcast(
+                            responder.name, 
+                            responder.phoneNumber || "+91-98765-43210", 
+                            `Assigned to ${distress.citizenName}: "${distress.description}". Route: ${mapsUrl}`
+                        );
+
                         const pulseRing = L.circle([distCoords[1], distCoords[0]], {
                             radius: 400,
                             color: '#ef4444',
@@ -1249,14 +1613,15 @@
                         }).addTo(map);
                         setTimeout(() => map.removeLayer(pulseRing), 4500);
 
-                        // Trigger street routing automatically!
                         setTimeout(() => {
                             triggerDispatchRouting(distress.id, distCoords[1], distCoords[0], responder);
                         }, 500);
 
-                        // Reload data to show updated busy state
                         fetchGridData();
 
+                    } else if (evt.eventType === 'DELETE_DISTRESS') {
+                        fetchGridData();
+                        
                     } else if (evt.eventType === 'NEW_RESPONDER') {
                         playPingSound(659.25, 0.1); 
                         setTimeout(() => playPingSound(783.99, 0.25), 100); 
@@ -1264,7 +1629,8 @@
                         const responder = evt.data;
                         const coords = responder.location.coordinates;
                         
-                        triggerEventToast(`DISPATCH: Rescue unit ${responder.name} registered on grid.`, 'responder');
+                        triggerEventToast(`Unit ${responder.name} added`, 'responder');
+                        speakAlertText(`Rescue unit ${responder.name} is now active.`);
                         
                         const pulseRing = L.circle([coords[1], coords[0]], {
                             radius: 200,
@@ -1292,32 +1658,58 @@
         // Tab Form switcher
         function switchFormTab(tabName) {
             playPingSound(700.0, 0.05);
+            
+            // Deactivate all tabs
+            document.getElementById('tab-distress').classList.remove('active');
+            document.getElementById('tab-responder').classList.remove('active');
+            document.getElementById('tab-voice').classList.remove('active');
+            
+            // Hide all form containers
+            document.getElementById('form-container-distress').style.display = 'none';
+            document.getElementById('form-container-responder').style.display = 'none';
+            document.getElementById('form-container-voice').style.display = 'none';
+            
+            // Activate target tab and container
             if (tabName === 'distress') {
                 document.getElementById('tab-distress').classList.add('active');
-                document.getElementById('tab-responder').classList.remove('active');
                 document.getElementById('form-container-distress').style.display = 'block';
-                document.getElementById('form-container-responder').style.display = 'none';
-            } else {
-                document.getElementById('tab-distress').classList.remove('active');
+            } else if (tabName === 'responder') {
                 document.getElementById('tab-responder').classList.add('active');
-                document.getElementById('form-container-distress').style.display = 'none';
                 document.getElementById('form-container-responder').style.display = 'block';
+            } else if (tabName === 'voice') {
+                document.getElementById('tab-voice').classList.add('active');
+                document.getElementById('form-container-voice').style.display = 'block';
             }
         }
 
         // Initialize Map Console
         function initMap() {
-            const darkTiles = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
-                subdomains: 'abcd',
-                maxZoom: 20
+            const osmTiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+                maxZoom: 19
+            });
+
+            const esriStreetTiles = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+                attribution: 'Tiles &copy; Esri',
+                maxZoom: 19
+            });
+
+            const esriLightGrayTiles = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+                attribution: 'Tiles &copy; Esri',
+                maxZoom: 16
             });
 
             map = L.map('map', {
                 center: [DEFAULT_LAT, DEFAULT_LON],
                 zoom: 13,
-                layers: [darkTiles]
+                layers: [osmTiles]
             });
+
+            L.control.layers({
+                'Street Map (OSM)': osmTiles,
+                'Esri Street': esriStreetTiles,
+                'Esri Light Canvas': esriLightGrayTiles
+            }, null, { position: 'bottomleft' }).addTo(map);
 
             distressMarkersGroup = L.layerGroup().addTo(map);
             responderMarkersGroup = L.layerGroup().addTo(map);
@@ -1406,7 +1798,7 @@
                         <div style="min-width: 210px; font-family: inherit;">
                             <h3>${escapeHtml(req.citizenName)}</h3>
                             <p><strong>Urgency:</strong> <span style="color: var(--color-${urgencyLower}); font-weight: 700; font-size: 0.75rem;">${req.urgencyLevel}</span></p>
-                            <p><strong>Assigned Unit:</strong> <span style="color:#34d399; font-weight: 700;">${escapeHtml(assignedResp.name)}</span></p>
+                            <p><strong>Assigned Unit:</strong> <span style="color: var(--color-available); font-weight: 700;">${escapeHtml(assignedResp.name)}</span></p>
                             <p><strong>Contact:</strong> ${escapeHtml(req.phoneNumber)}</p>
                             <p style="margin-top: 0.4rem; font-style: italic;">"${escapeHtml(req.description)}"</p>
                             
@@ -1511,7 +1903,7 @@
 
                 const popupContent = `
                     <div style="min-width: 180px;">
-                        <h3>🚑 Rescue Unit Node</h3>
+                        <h3>🚑 Rescue Unit</h3>
                         <p><strong>Callsign:</strong> ${escapeHtml(resp.name)}</p>
                         <p><strong>Type:</strong> ${type}</p>
                         <p><strong>Status:</strong> <span class="card-urgency ${statusLower}">${resp.status}</span></p>
@@ -1564,6 +1956,44 @@
                 const closestLon = closestCoords[0];
                 const closestLat = closestCoords[1];
 
+                // Helper to construct the EOC navigation popup HTML
+                function getPopupContentHtml(resp, distanceText, timeText, cLat, cLon, dLat, dLon, incId) {
+                    return `
+                        <div style="min-width: 220px; font-family: inherit;">
+                            <h3 style="color:#60a5fa;"><i class="fa-solid fa-route"></i> Route Dispatch Active</h3>
+                            <p style="margin: 0.35rem 0;">Unit <strong>${escapeHtml(resp.name)}</strong> is assigned.</p>
+                            <p style="margin: 0.25rem 0;"><strong>Street Distance:</strong> ${distanceText}</p>
+                            <p style="margin: 0.25rem 0;"><strong>Est. Driving Time:</strong> ${timeText}</p>
+                            <div style="display:flex; flex-direction:column; gap:0.5rem; margin-top:0.75rem;">
+                                <a href="https://www.google.com/maps/dir/?api=1&origin=${cLat},${cLon}&destination=${dLat},${dLon}&travelmode=driving" 
+                                   target="_blank" 
+                                   style="display: block; text-align: center; text-decoration: none; background: linear-gradient(135deg, #10b981, #059669); border:none; color:white; padding: 0.45rem; border-radius: 6px; font-size:0.75rem; font-weight:700; cursor:pointer; box-shadow: 0 4px 10px rgba(16, 185, 129, 0.4);">
+                                   <i class="fa-solid fa-location-arrow"></i> Navigate in Google Maps
+                                </a>
+                                <button onclick="resolveDistressIncident(${resp.id}, ${incId})" 
+                                        style="display: block; text-align: center; background: linear-gradient(135deg, #ef4444, #f43f5e); border:none; color:white; padding: 0.45rem; border-radius: 6px; font-size:0.75rem; font-weight:700; cursor:pointer; box-shadow: 0 4px 10px rgba(239, 68, 68, 0.4);">
+                                    <i class="fa-solid fa-circle-check"></i> Resolve Incident
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                // Create and open navigation popup immediately (no delay)
+                const popup = L.popup()
+                    .setLatLng([distLat, distLon])
+                    .setContent(getPopupContentHtml(closestResp, "Calculating route...", "...", closestLat, closestLon, distLat, distLon, incidentId))
+                    .openOn(map);
+
+                // Draw a direct fallback route polyline immediately in case street routing is slow or blocked
+                const fallbackLine = L.polyline([[closestLat, closestLon], [distLat, distLon]], {
+                    color: '#3b82f6',
+                    weight: 3,
+                    opacity: 0.5,
+                    dashArray: '5, 10'
+                }).addTo(polylineGroup);
+
+                // Initialize Leaflet Routing Machine for precise street layout
                 routingControl = L.Routing.control({
                     waypoints: [
                         L.latLng(closestLat, closestLon), 
@@ -1581,43 +2011,31 @@
                 }).addTo(map);
 
                 routingControl.on('routesfound', function(e) {
+                    // Remove fallback dashed line once street route is secured
+                    if (fallbackLine) {
+                        map.removeLayer(fallbackLine);
+                    }
                     const routes = e.routes;
                     const summary = routes[0].summary;
                     const distanceKm = (summary.totalDistance / 1000).toFixed(1);
                     const timeMin = Math.round(summary.totalTime / 60);
 
-                    triggerEventToast(`STREET ROUTING ACTIVE: ${closestResp.name} driving route is secured. Distance: ${distanceKm} km. EST: ${timeMin} mins.`, 'responder');
+                    triggerEventToast(`Route ready: ${closestResp.name} (${distanceKm} km, ~${timeMin} min).`, 'responder');
 
                     logSmsBroadcast(
                         name, 
                         phone, 
-                        `AUTO-DISPATCH ACTIVATED! Rescue unit ${closestResp.name} has been dispatched. They are ${distanceKm} km away. EST: ${timeMin} mins. Track: http://resquegrid.gov/track?id=${incidentId}`
+                        `Unit ${closestResp.name} dispatched (${distanceKm} km away, ETA ~${timeMin} min).`
                     );
 
-                    const navPopupHtml = `
-                        <div style="min-width: 220px; font-family: inherit;">
-                            <h3 style="color:#60a5fa;"><i class="fa-solid fa-route"></i> Route Dispatch Active</h3>
-                            <p style="margin: 0.35rem 0;">Unit <strong>${escapeHtml(closestResp.name)}</strong> is assigned.</p>
-                            <p style="margin: 0.25rem 0;"><strong>Street Distance:</strong> ${distanceKm} km</p>
-                            <p style="margin: 0.25rem 0;"><strong>Est. Driving Time:</strong> ${timeMin} mins</p>
-                            <div style="display:flex; flex-direction:column; gap:0.5rem; margin-top:0.75rem;">
-                                <a href="https://www.google.com/maps/dir/?api=1&origin=${closestLat},${closestLon}&destination=${distLat},${distLon}&travelmode=driving" 
-                                   target="_blank" 
-                                   style="display: block; text-align: center; text-decoration: none; background: linear-gradient(135deg, #10b981, #059669); border:none; color:white; padding: 0.45rem; border-radius: 6px; font-size:0.75rem; font-weight:700; cursor:pointer; box-shadow: 0 4px 10px rgba(16, 185, 129, 0.4);">
-                                   <i class="fa-solid fa-location-arrow"></i> Navigate in Google Maps
-                                </a>
-                                <button onclick="resolveDistressIncident(${closestResp.id}, ${incidentId})" 
-                                        style="display: block; text-align: center; background: linear-gradient(135deg, #ef4444, #f43f5e); border:none; color:white; padding: 0.45rem; border-radius: 6px; font-size:0.75rem; font-weight:700; cursor:pointer; box-shadow: 0 4px 10px rgba(239, 68, 68, 0.4);">
-                                    <i class="fa-solid fa-circle-check"></i> Resolve Incident
-                                </button>
-                            </div>
-                        </div>
-                    `;
+                    // Update the open popup content with calculated driving telemetry
+                    popup.setContent(getPopupContentHtml(closestResp, `${distanceKm} km`, `${timeMin} mins`, closestLat, closestLon, distLat, distLon, incidentId));
+                });
 
-                    L.popup()
-                        .setLatLng([distLat, distLon])
-                        .setContent(navPopupHtml)
-                        .openOn(map);
+                routingControl.on('routingerror', function(err) {
+                    console.warn("OSRM routing failed (using direct GPS line fallback):", err);
+                    // Keep fallback line and update popup to reflect straight-line navigation
+                    popup.setContent(getPopupContentHtml(closestResp, "Direct line tracking (off-road)", "Calculated via direct GPS", closestLat, closestLon, distLat, distLon, incidentId));
                 });
 
                 if (nearestResponders.length > 1) {
@@ -1681,10 +2099,10 @@
                 }
                 heatmapActive = false;
                 btn.classList.remove('active');
-                btn.innerHTML = `<i class="fa-solid fa-fire-flame-curved"></i> Hazard Heatmap: OFF`;
+                btn.innerHTML = `<i class="fa-solid fa-fire-flame-curved"></i> Heatmap: OFF`;
             } else {
                 if (allIncidents.length === 0) {
-                    alert("No active distress nodes recorded in the matrix to construct heatmap profiles!");
+                    triggerEventToast("No active incidents to build a heatmap.", "distress");
                     return;
                 }
                 
@@ -1709,7 +2127,7 @@
 
                 heatmapActive = true;
                 btn.classList.add('active');
-                btn.innerHTML = `<i class="fa-solid fa-fire-flame-curved"></i> Hazard Heatmap: ON`;
+                btn.innerHTML = `<i class="fa-solid fa-fire-flame-curved"></i> Heatmap: ON`;
             }
         });
 
@@ -1762,7 +2180,7 @@
                             });
                             assignedHtml = `
                                 <div style="margin-top:0.5rem;" onclick="event.stopPropagation();">
-                                    <select onchange="manuallyAssignResponder(this.value, ${req.id})" style="font-size:0.7rem; padding:0.25rem; height:26px; background: rgba(17, 24, 39, 0.9); border: 1px solid rgba(255, 255, 255, 0.1); color: var(--text-primary); border-radius: 4px; width:100%;">
+                                    <select onchange="manuallyAssignResponder(this.value, ${req.id})" style="font-size:0.7rem; padding:0.25rem; height:26px; background: #ffffff; border: 1px solid #cbd5e1; color: var(--text-primary); border-radius: 4px; width:100%;">
                                         ${options}
                                     </select>
                                 </div>
@@ -1770,22 +2188,36 @@
                         } else {
                             assignedHtml = `
                                 <div style="margin-top:0.4rem; font-size:0.7rem; color:var(--text-secondary);">
-                                    <i class="fa-solid fa-triangle-exclamation"></i> No responders available on grid
+                                    <i class="fa-solid fa-triangle-exclamation"></i> No units currently available
                                 </div>
                             `;
                         }
                     }
 
+                    // Generate Google Maps tracking URL (from assigned unit to distress if assigned, else pin/search at distress)
+                    const mapsUrl = assignedResp && assignedResp.location && assignedResp.location.coordinates
+                        ? `https://www.google.com/maps/dir/?api=1&origin=${assignedResp.location.coordinates[1]},${assignedResp.location.coordinates[0]}&destination=${lat},${lon}&travelmode=driving`
+                        : `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`;
+                    const mapsLinkHtml = `<a href="${mapsUrl}" target="_blank" class="card-loc" style="color: var(--accent-glowing); text-decoration: underline; font-weight: 600;" onclick="event.stopPropagation();"><i class="fa-solid fa-map-location-dot"></i> Maps Track</a>`;
+
+                    const categoryBadge = req.incidentCategory
+                        ? `<span class="card-category">${escapeHtml(req.incidentCategory)}</span>`
+                        : '';
+
                     card.innerHTML = `
                         <div class="card-header">
                             <span class="card-name">${escapeHtml(req.citizenName)}</span>
-                            <span class="card-urgency ${urgencyLower}">${urgency}</span>
+                            <div style="display:flex;align-items:center;">
+                                ${categoryBadge}
+                                <span class="card-urgency ${urgencyLower}">${urgency}</span>
+                            </div>
                         </div>
                         <div class="card-desc">${escapeHtml(req.description)}</div>
                         ${assignedHtml}
                         <div class="card-footer" style="margin-top:0.5rem;">
                             <span class="card-phone"><i class="fa-solid fa-phone"></i> ${escapeHtml(req.phoneNumber)}</span>
-                            <span class="card-loc"><i class="fa-solid fa-location-crosshairs"></i> ${lat.toFixed(4)}, ${lon.toFixed(4)}</span>
+                            <span onclick="event.stopPropagation(); speakAlertText('Incident reported by ${escapeHtml(req.citizenName).replace(/'/g, "\\'").replace(/"/g, '\\"')}. Urgency level ${urgency}. Report details: ${escapeHtml(req.description).replace(/'/g, "\\'").replace(/"/g, '\\"')}')" style="cursor: pointer; color: var(--accent-glowing); font-weight: 600;" class="card-loc"><i class="fa-solid fa-volume-high"></i> Speak Report</span>
+                            ${mapsLinkHtml}
                         </div>
                     `;
 
@@ -1803,8 +2235,8 @@
                 if (allResponders.length === 0) {
                     container.innerHTML = `
                         <div style="text-align: center; color: var(--text-secondary); padding: 3rem 0; font-size: 0.85rem;">
-                            <i class="fa-solid fa-truck-monster" style="margin-bottom: 0.5rem; font-size: 2rem;"></i><br>
-                            No emergency rescue units registered in the matrix database.
+                            <i class="fa-solid fa-truck-medical" style="margin-bottom: 0.5rem; font-size: 2rem;"></i><br>
+                            No rescue units registered yet.
                         </div>
                     `;
                     return;
@@ -1836,10 +2268,10 @@
                             <span class="card-name"><i class="fa-solid fa-circle-h"></i> ${escapeHtml(resp.name)}</span>
                             <span class="card-urgency ${statusLower}">${status}</span>
                         </div>
-                        <div class="card-desc">Patrol Sector: <strong>${resp.coverageRadiusKm} KM</strong></div>
+                        <div class="card-desc">Type: <strong>${escapeHtml(resp.responderType || 'UNIT')}</strong> | Sector: <strong>${resp.coverageRadiusKm} KM</strong></div>
                         ${activeLinkHtml}
                         <div class="card-footer" style="margin-top:0.5rem;">
-                            <span>GRID Node Coordinate:</span>
+                            <span>Location:</span>
                             <span class="card-loc"><i class="fa-solid fa-location-crosshairs"></i> ${lat.toFixed(4)}, ${lon.toFixed(4)}</span>
                         </div>
                     `;
@@ -1895,7 +2327,8 @@
                         return b.id - a.id;
                     });
 
-                    document.getElementById('incident-count').textContent = allIncidents.length;
+                    const incCountEl = document.getElementById('incident-count');
+                    if (incCountEl) incCountEl.textContent = allIncidents.length;
                 }
 
                 // Fetch Responders
@@ -1909,7 +2342,15 @@
                         return b.id - a.id;
                     });
 
-                    document.getElementById('responder-count').textContent = allResponders.length;
+                    const respCountEl = document.getElementById('responder-count');
+                    if (respCountEl) respCountEl.textContent = allResponders.length;
+
+                    const utilEl = document.getElementById('utilization-pct');
+                    if (utilEl) {
+                        const busyCount = allResponders.filter(r => r.status === 'BUSY').length;
+                        const utilPct = allResponders.length > 0 ? ((busyCount / allResponders.length) * 100).toFixed(0) : '0';
+                        utilEl.textContent = `${utilPct}%`;
+                    }
                 }
 
                 if (heatmapActive && heatmapLayer) {
@@ -1925,6 +2366,9 @@
                 }
 
                 applyFilters();
+                renderResponderMarkers();
+                renderDistressMarkers();
+                renderSidebarCards();
                 
             } catch (err) {
                 console.error("Failed to connect to ResqueGrid backend", err);
@@ -1932,23 +2376,63 @@
         }
 
         // Submit Distress Alert Form
-        document.getElementById('raise-form').addEventListener('submit', async function(e) {
-            e.preventDefault();
+        async function submitRaiseForm() {
+            // Clear ALL timers (legacy + hard isolated)
+            if (_hardAutoSubmitTimer) {
+                clearTimeout(_hardAutoSubmitTimer);
+                _hardAutoSubmitTimer = null;
+            }
+            if (_hardCountdownInterval) {
+                clearInterval(_hardCountdownInterval);
+                _hardCountdownInterval = null;
+            }
+            if (submitTimeout) {
+                clearTimeout(submitTimeout);
+                submitTimeout = null;
+            }
+            if (autoSubmitInterval) {
+                clearInterval(autoSubmitInterval);
+                autoSubmitInterval = null;
+            }
+            const banner = document.getElementById('auto-submit-banner');
+            if (banner) {
+                banner.style.display = 'none';
+            }
             
             const btn = document.getElementById('submit-alert-btn');
-            btn.disabled = true;
-            btn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> Broadcasting Node...`;
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> Submitting...`;
+            }
+
+            const nameEl = document.getElementById('citizenName');
+            const phoneEl = document.getElementById('phoneNumber');
+            const descEl = document.getElementById('description');
+            const urgEl = document.getElementById('urgencyLevel');
+            const latEl = document.getElementById('latitude');
+            const lonEl = document.getElementById('longitude');
+
+            const citizenNameVal = (nameEl && nameEl.value.trim()) ? nameEl.value.trim() : "Emergency Caller";
+            const phoneNumberVal = (phoneEl && phoneEl.value.trim()) ? phoneEl.value.trim() : "+91-98765-43210";
+            const descriptionVal = (descEl && descEl.value.trim()) ? descEl.value.trim() : "Emergency distress situation reported.";
+            const urgencyVal = (urgEl && urgEl.value) ? urgEl.value : "HIGH";
+            let latVal = latEl ? parseFloat(latEl.value) : NaN;
+            let lonVal = lonEl ? parseFloat(lonEl.value) : NaN;
+
+            if (isNaN(latVal)) { latVal = 12.9716; if (latEl) latEl.value = latVal; }
+            if (isNaN(lonVal)) { lonVal = 77.5946; if (lonEl) lonEl.value = lonVal; }
 
             const dto = {
-                name: document.getElementById('citizenName').value.trim(),
-                phone: document.getElementById('phoneNumber').value.trim(),
-                description: document.getElementById('description').value.trim(),
-                urgency: document.getElementById('urgencyLevel').value,
-                latitude: parseFloat(document.getElementById('latitude').value),
-                longitude: parseFloat(document.getElementById('longitude').value)
+                name: citizenNameVal,
+                phone: phoneNumberVal,
+                description: descriptionVal,
+                urgency: urgencyVal,
+                latitude: latVal,
+                longitude: lonVal
             };
 
             try {
+                console.log("[Auto-Submit] Dispatching alert to backend:", dto);
                 const response = await fetch(`${API_BASE}/raise`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -1956,27 +2440,55 @@
                 });
 
                 if (response.ok) {
-                    document.getElementById('citizenName').value = '';
-                    document.getElementById('phoneNumber').value = '';
-                    document.getElementById('description').value = '';
-                    document.getElementById('urgencyLevel').value = 'MEDIUM';
+                    const savedIncident = await response.json();
+                    console.log("Saved Incident successfully:", savedIncident);
+                    playPingSound(880.0, 0.2);
+                    setTimeout(() => playPingSound(1174.66, 0.25), 150);
+                    triggerEventToast(`Incident #${savedIncident.id || ''} submitted.`, "distress");
+                    
+                    if (nameEl) nameEl.value = '';
+                    if (phoneEl) phoneEl.value = '';
+                    if (descEl) descEl.value = '';
+                    if (urgEl) urgEl.value = 'MEDIUM';
                     
                     if (tempMarker) {
                         map.removeLayer(tempMarker);
                         tempMarker = null;
                     }
 
+                    // Ensure feed switches to distress and clears search so new incident is visible at top!
+                    currentFeedView = 'distress';
+                    const feedDistressBtn = document.getElementById('feed-toggle-distress');
+                    const feedRespBtn = document.getElementById('feed-toggle-responders');
+                    const feedFilters = document.getElementById('feed-filters-distress');
+                    if (feedDistressBtn) feedDistressBtn.classList.add('active');
+                    if (feedRespBtn) feedRespBtn.classList.remove('active');
+                    if (feedFilters) feedFilters.style.display = 'flex';
+
+                    const searchInput = document.getElementById('search-incidents');
+                    if (searchInput) searchInput.value = '';
+                    const urgencySelect = document.getElementById('urgency-filter');
+                    if (urgencySelect) urgencySelect.value = 'ALL';
+
                     await fetchGridData();
                 } else {
-                    alert("Failure response returned from the emergency coordinate controller.");
+                    triggerEventToast("Backend rejected incident report (validation error).", "distress");
                 }
             } catch (err) {
-                console.error(err);
-                alert("Error sending dispatch alert. Verify network connection.");
+                console.error("[Auto-Submit] Network Error:", err);
+                triggerEventToast("Network error. Failed to dispatch alert.", "distress");
             } finally {
-                btn.disabled = false;
-                btn.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> Broadcast Alert Node`;
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = `<i class="fa-solid fa-paper-plane"></i> Submit Incident Report`;
+                }
             }
+        }
+
+        // Submit Distress Alert Form
+        document.getElementById('raise-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            await submitRaiseForm();
         });
 
         // Submit Responder Form
@@ -2017,14 +2529,14 @@
 
                     await fetchGridData();
                 } else {
-                    alert("Failure response returned from the responder registration controller.");
+                    triggerEventToast("Failed to register responder unit (invalid parameters).", "distress");
                 }
             } catch (err) {
                 console.error(err);
-                alert("Error registering responder unit. Verify network connection.");
+                triggerEventToast("Network error while registering responder unit.", "distress");
             } finally {
                 btn.disabled = false;
-                btn.innerHTML = `<i class="fa-solid fa-circle-check"></i> Register Rescue Unit`;
+                btn.innerHTML = `<i class="fa-solid fa-circle-check"></i> Add Active Unit`;
             }
         });
 
@@ -2035,7 +2547,7 @@
             const radiusKm = parseFloat(document.getElementById('scanRadius').value);
 
             if (isNaN(latVal) || isNaN(lonVal)) {
-                alert("Please click on the map or enter coordinates to define the scan sector.");
+                triggerEventToast("Click on the map or enter coordinates to define the scan sector.", "distress");
                 return;
             }
 
@@ -2068,7 +2580,7 @@
                     
                     map.fitBounds(scanCircle.getBounds(), { padding: [50, 50] });
                 } else {
-                    alert("Error executing spatial scan.");
+                    triggerEventToast("Error executing spatial scan.", "distress");
                 }
             } catch (err) {
                 console.error(err);
@@ -2110,7 +2622,7 @@
                 if (response.ok) {
                     await fetchGridData();
                 } else {
-                    alert("Failed to manually assign responder.");
+                    triggerEventToast("Failed to manually assign responder.", "distress");
                 }
             } catch (err) {
                 console.error("Error manually assigning responder:", err);
@@ -2133,12 +2645,13 @@
                 });
 
                 if (response.ok) {
-                    triggerEventToast(`RESOLVED: Distress request for ${citizenName} resolved. Responder released.`, 'responder');
+                    triggerEventToast(`Resolved incident for ${citizenName}. Responder released.`, 'responder');
+                    speakAlertText(`Incident resolved for ${citizenName}.`);
                     
                     logSmsBroadcast(
                         citizenName, 
                         phone, 
-                        `EMERGENCY RESOLVED! The coordinate sector is secured. Thank you for your cooperation. ResqueGrid standing down.`
+                        `Incident resolved for ${citizenName}. Responder unit is now available.`
                     );
 
                     polylineGroup.clearLayers();
@@ -2150,7 +2663,7 @@
 
                     await fetchGridData();
                 } else {
-                    alert("Failed to resolve emergency.");
+                    triggerEventToast("Failed to resolve emergency.", "distress");
                 }
             } catch (err) {
                 console.error("Error resolving distress incident:", err);
@@ -2166,11 +2679,11 @@
                 patrolCirclesActive = false;
                 patrolCirclesGroup.clearLayers();
                 btn.classList.remove('active');
-                btn.innerHTML = `<i class="fa-solid fa-satellite-dish"></i> Patrol Circles: OFF`;
+                btn.innerHTML = `<i class="fa-solid fa-circle-dot"></i> Coverage Radius: OFF`;
             } else {
                 patrolCirclesActive = true;
                 btn.classList.add('active');
-                btn.innerHTML = `<i class="fa-solid fa-satellite-dish"></i> Patrol Circles: ON`;
+                btn.innerHTML = `<i class="fa-solid fa-circle-dot"></i> Coverage Radius: ON`;
                 renderResponderMarkers();
             }
         });
@@ -2206,11 +2719,823 @@
                       .replace(/'/g, "&#039;");
         }
 
+        // --- Voice Features Integration (TTS and SpeechRecognition STT) ---
+
+        // Speech Synthesis utility (Free native Text-to-Speech)
+        function speakAlertText(text) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel(); // cancel any active speech
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.rate = 0.95;
+                utterance.pitch = 1.0;
+                utterance.volume = 1.0;
+                
+                const voices = window.speechSynthesis.getVoices();
+                const englishVoice = voices.find(v => v.lang.startsWith('en') && v.name.includes('Google')) ||
+                                     voices.find(v => v.lang.startsWith('en') && v.name.includes('Microsoft')) ||
+                                     voices.find(v => v.lang.startsWith('en'));
+                if (englishVoice) {
+                    utterance.voice = englishVoice;
+                }
+                window.speechSynthesis.speak(utterance);
+            } else {
+                console.warn("Speech synthesis not supported in this browser.");
+            }
+        }
+
+        // Speech Recognition Setup (Speech-to-Text)
+        let recognition = null;
+        let isRecording = false;
+        let silenceTimeout = null;
+
+        function initSpeechRecognition() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                console.warn("Browser does not support Web Speech Recognition.");
+                document.getElementById('btn-toggle-mic').style.display = 'none';
+                document.getElementById('dictation-transcript').textContent = "Web Speech Recognition not supported in this browser. Please use Chrome, Edge, or Safari.";
+                return;
+            }
+
+            recognition = new SpeechRecognition();
+            recognition.continuous = true;
+            recognition.interimResults = false;
+
+            recognition.onstart = () => {
+                isRecording = true;
+                const btn = document.getElementById('btn-toggle-mic');
+                btn.innerHTML = `<i class="fa-solid fa-stop"></i> Stop Dictation`;
+                btn.style.background = 'linear-gradient(135deg, #10b981, #059669)';
+                btn.style.boxShadow = '0 4px 10px rgba(16, 185, 129, 0.4)';
+                document.getElementById('dictation-transcript').textContent = "Listening... State name, phone number, location coordinates, and distress details.";
+                playPingSound(880.0, 0.1);
+            };
+
+            recognition.onresult = (event) => {
+                let fullTranscript = '';
+                for (let i = 0; i < event.results.length; i++) {
+                    fullTranscript += event.results[i][0].transcript + ' ';
+                }
+                document.getElementById('dictation-transcript').textContent = fullTranscript.trim();
+                document.getElementById('btn-autofill-voice').disabled = false;
+                playPingSound(659.25, 0.1);
+
+                // Auto-trigger Extract & Autofill Form after 3 seconds of no new speech result
+                if (silenceTimeout) {
+                    clearTimeout(silenceTimeout);
+                }
+                silenceTimeout = setTimeout(() => {
+                    console.log("Auto-triggering form extraction after 3s of silence.");
+                    stopSpeechRecognition();
+                    const autofillBtn = document.getElementById('btn-autofill-voice');
+                    if (autofillBtn && !autofillBtn.disabled) {
+                        autofillBtn.click();
+                    }
+                }, 3000);
+            };
+
+            recognition.onerror = (event) => {
+                console.warn("Speech recognition notice:", event.error);
+                const transcriptEl = document.getElementById('dictation-transcript');
+                if (event.error === 'network') {
+                    transcriptEl.innerHTML = `<span style="color: #f59e0b;"><i class="fa-solid fa-triangle-exclamation"></i> Browser Speech Cloud Network Glitch.</span><br><span style="font-size:0.7rem; color:var(--text-secondary);">Click any <strong>Quick Preset</strong> below or type into this box to test instant auto-broadcast!</span>`;
+                } else if (event.error === 'not-allowed') {
+                    transcriptEl.innerHTML = `<span style="color: #ef4444;"><i class="fa-solid fa-microphone-slash"></i> Microphone permission denied.</span><br><span style="font-size:0.7rem; color:var(--text-secondary);">Please allow microphone in browser address bar or use Quick Presets below.</span>`;
+                } else {
+                    transcriptEl.textContent = `Speech recognition status: ${event.error}. Use Quick Presets below or type directly.`;
+                }
+                stopSpeechRecognition();
+            };
+
+            recognition.onend = () => {
+                stopSpeechRecognition();
+                // NATIVE END OF SPEECH: If transcript is present, automatically trigger autofill & submit!
+                const transcript = document.getElementById('dictation-transcript').textContent.trim();
+                if (transcript && !transcript.startsWith("Listening") && !transcript.startsWith("No dictation") && !transcript.startsWith("Web Speech")) {
+                    console.log("[Voice Intake] End of speech detected. Automatically triggering autofill & submit.");
+                    const autofillBtn = document.getElementById('btn-autofill-voice');
+                    if (autofillBtn) {
+                        autofillBtn.disabled = false;
+                        autofillBtn.click();
+                    }
+                }
+            };
+        }
+
+        // Quick Speech Preset Runner for Guaranteed Demo Flow
+        function runQuickSpeechPreset(presetText) {
+            playPingSound(700.0, 0.1);
+            const transcriptDiv = document.getElementById('dictation-transcript');
+            const autofillBtn = document.getElementById('btn-autofill-voice');
+            if (transcriptDiv) {
+                transcriptDiv.textContent = presetText;
+            }
+            if (autofillBtn) {
+                autofillBtn.disabled = false;
+                autofillBtn.click();
+            }
+        }
+
+        function stopSpeechRecognition() {
+            if (silenceTimeout) {
+                clearTimeout(silenceTimeout);
+                silenceTimeout = null;
+            }
+            isRecording = false;
+            const btn = document.getElementById('btn-toggle-mic');
+            if (btn) {
+                btn.innerHTML = `<i class="fa-solid fa-microphone"></i> Start Dictation`;
+                btn.style.background = 'linear-gradient(135deg, #ef4444, #f43f5e)';
+                btn.style.boxShadow = '0 4px 10px rgba(239, 68, 68, 0.3)';
+            }
+            if (recognition) {
+                recognition.stop();
+            }
+        }
+
+        document.getElementById('btn-toggle-mic').addEventListener('click', () => {
+            cancelAutoSubmit();
+            if (!recognition) {
+                initSpeechRecognition();
+            }
+            if (!recognition) return;
+
+            if (isRecording) {
+                stopSpeechRecognition();
+            } else {
+                const lang = document.getElementById('micLanguage').value;
+                recognition.lang = lang;
+                try {
+                    recognition.start();
+                } catch (e) {
+                    console.error("Speech recognition start failed:", e);
+                    triggerEventToast("Dictation failed to start. Please grant microphone permissions.", "responder");
+                }
+            }
+        });
+
+        // Voice Transcript Parser NLP-regex
+        function parseVoiceTranscript(text) {
+            const lower = text.toLowerCase();
+
+            // Check if input is in Hinglish (contains "mera naam" or "naam" and "hai" in Roman/Latin script)
+            if (lower.includes("mera naam") || (lower.includes("naam") && lower.includes("hai"))) {
+                let citizenName = "Voice Caller";
+                let phoneNumber = "";
+                let description = text;
+
+                // 1. Citizen Name (after "naam ", before " hai")
+                const nameMatch = text.match(/(?:naam)\s+(.*?)(?=\s+hai)/i);
+                if (nameMatch) {
+                    citizenName = nameMatch[1].trim();
+                }
+
+                // 2. Phone Number (digits and spaces before " hai")
+                const phoneMatch = text.match(/(\d[\d\s]*)(?=\s*hai)/);
+                if (phoneMatch) {
+                    const rawPhone = phoneMatch[1].trim();
+                    phoneNumber = rawPhone.replace(/[^\d]/g, '');
+                    
+                    // 3. Description is the words after the phone's "hai"
+                    const phoneIndex = text.indexOf(phoneMatch[0]);
+                    if (phoneIndex !== -1) {
+                        const afterPhone = text.substring(phoneIndex + phoneMatch[0].length);
+                        const haiIndex = afterPhone.toLowerCase().indexOf("hai");
+                        if (haiIndex !== -1) {
+                            description = afterPhone.substring(haiIndex + 3).trim();
+                        } else {
+                            description = afterPhone.trim();
+                        }
+                    }
+                }
+
+                // Clean name
+                citizenName = citizenName.replace(/['"]/g, '').trim();
+                // Capitalize Name
+                citizenName = citizenName.split(/\s+/).map(word => {
+                    if (word.length > 0) {
+                        return word.charAt(0).toUpperCase() + word.substring(1).toLowerCase();
+                    }
+                    return "";
+                }).join(" ");
+
+                // Clean description punctuation
+                description = description.replace(/^[\s,.:;!?-]+/, '').trim();
+
+                // Translate description keywords to English if possible
+                let translatedDesc = description;
+                const descLower = description.toLowerCase();
+                if (descLower.includes("bhukamp") || descLower.includes("earthquake")) {
+                    translatedDesc = "stuck in earthquake emergency";
+                } else if (descLower.includes("baad") || descLower.includes("flood")) {
+                    translatedDesc = "I am stuck in the flood";
+                } else if (descLower.includes("aag") || descLower.includes("fire")) {
+                    translatedDesc = "I am stuck in the fire";
+                } else if (descLower.includes("accident") || descLower.includes("durghatna")) {
+                    translatedDesc = "I am stuck in the accident";
+                } else if (descLower.includes("madad") || descLower.includes("help")) {
+                    translatedDesc = "need help/rescue";
+                }
+
+                // Urgency
+                let urgency = "MEDIUM";
+                if (descLower.includes("bhukamp") || descLower.includes("earthquake") || descLower.includes("baad") || descLower.includes("flood")) {
+                    urgency = "CRITICAL";
+                } else if (descLower.includes("aag") || descLower.includes("accident") || descLower.includes("madad")) {
+                    urgency = "HIGH";
+                }
+
+                return { citizenName, phoneNumber, urgency, lat: "", lon: "", description: translatedDesc };
+            }
+            
+            // Check if input is in Hindi (contains Devanagari characters)
+            if (text.match(/[\u0900-\u097F]/)) {
+                let citizenName = "Voice Caller";
+                let phoneNumber = "";
+                let description = text;
+
+                // 1. Citizen Name (after नाम, before है)
+                const nameMatch = text.match(/(?:नाम)\s+([^है]+?)(?=\s*है)/);
+                if (nameMatch) {
+                    citizenName = nameMatch[1].trim();
+                }
+
+                // 2. Phone Number (digits and spaces before है)
+                const phoneMatch = text.match(/(\d[\d\s]*)(?=\s*है)/);
+                if (phoneMatch) {
+                    const rawPhone = phoneMatch[1].trim();
+                    phoneNumber = rawPhone.replace(/[^\d]/g, '');
+                    
+                    // 3. Description is the words after "numbers है"
+                    const phoneIndex = text.indexOf(phoneMatch[0]);
+                    if (phoneIndex !== -1) {
+                        const afterPhone = text.substring(phoneIndex + phoneMatch[0].length);
+                        const haiIndex = afterPhone.indexOf("है");
+                        if (haiIndex !== -1) {
+                            description = afterPhone.substring(haiIndex + 1).trim();
+                        } else {
+                            description = afterPhone.trim();
+                        }
+                    }
+                }
+
+                // Clean name
+                citizenName = citizenName.replace(/['"]/g, '').trim();
+                if (citizenName.includes("मयूर") || citizenName.toLowerCase().includes("mayur")) citizenName = "Mayur";
+                else if (citizenName.includes("राजेश") || citizenName.toLowerCase().includes("rajesh")) citizenName = "Rajesh";
+                else if (citizenName.includes("देवेंद्र") || citizenName.toLowerCase().includes("devendra")) citizenName = "Devendra";
+
+                // Translate description to English for database
+                let translatedDesc = description;
+                if (description.includes("बाढ़") || description.includes("flood")) {
+                    translatedDesc = "I am stuck in the flood";
+                } else if (description.includes("आग") || description.includes("fire")) {
+                    translatedDesc = "I am stuck in the fire";
+                } else if (description.includes("दुर्घटना") || description.includes("accident")) {
+                    translatedDesc = "I am stuck in the accident";
+                } else if (description.includes("फंसा")) {
+                    translatedDesc = "stuck in emergency";
+                }
+
+                // Extract Urgency
+                let urgency = "MEDIUM";
+                if (description.includes("बाढ़") || description.includes("flood")) {
+                    urgency = "CRITICAL";
+                } else if (description.includes("आग") || description.includes("दुर्घटना")) {
+                    urgency = "HIGH";
+                }
+
+                return { citizenName, phoneNumber, urgency, lat: "", lon: "", description: translatedDesc };
+            }
+
+            // Check if matches mock/telephony bracket format: [Citizen: Name] Description
+            const bracketMatch = text.match(/\[Citizen:\s*([^\]]+)\]\s*(.*)/i);
+            if (bracketMatch) {
+                let citizenName = bracketMatch[1].trim();
+                let description = bracketMatch[2].trim();
+                let lat = "";
+                let lon = "";
+                
+                // Parse coordinates
+                const coordMatch = description.match(/(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/) || 
+                                   description.match(/latitude\s*(-?\d+\.\d+).*?longitude\s*(-?\d+\.\d+)/i);
+                if (coordMatch) {
+                    lat = parseFloat(coordMatch[1]);
+                    lon = parseFloat(coordMatch[2]);
+                }
+                
+                // Capitalize name
+                citizenName = citizenName.split(/\s+/).map(word => {
+                    if (word.length > 0) {
+                        return word.charAt(0).toUpperCase() + word.substring(1).toLowerCase();
+                    }
+                    return "";
+                }).join(" ");
+
+                // Extract Urgency
+                let urgency = "MEDIUM";
+                const descLower = description.toLowerCase();
+                if (descLower.includes("critical") || descLower.includes("danger") || descLower.includes("dying") || descLower.includes("flood") || descLower.includes("severe")) {
+                    urgency = "CRITICAL";
+                } else if (descLower.includes("help") || descLower.includes("hurt") || descLower.includes("accident") || descLower.includes("urgent") || descLower.includes("high")) {
+                    urgency = "HIGH";
+                }
+                
+                return { citizenName, phoneNumber: "", urgency, lat, lon, description };
+            }
+
+            let citizenName = "";
+            let phoneNumber = "";
+            let description = text;
+
+            // Citizen Name is after "my name is "
+            const nameIndex = lower.indexOf("my name is");
+            if (nameIndex !== -1) {
+                const nameStart = nameIndex + "my name is".length;
+                // Find phone prefix index after nameStart
+                let phonePrefixIndex = -1;
+                const prefixes = ["my phone number", "my phone", "my number", "my contact", "phone number", "phone", "number", "contact"];
+                for (const prefix of prefixes) {
+                    const idx = lower.indexOf(prefix, nameStart);
+                    if (idx !== -1) {
+                        phonePrefixIndex = idx;
+                        break;
+                    }
+                }
+                
+                if (phonePrefixIndex !== -1) {
+                    citizenName = text.substring(nameStart, phonePrefixIndex).trim();
+                    
+                    // Parse phone number and description from remainder
+                    const remainder = text.substring(phonePrefixIndex);
+                    // Find first digit in remainder
+                    const digitMatch = remainder.match(/\d/);
+                    if (digitMatch) {
+                        const firstDigitIdx = remainder.indexOf(digitMatch[0]);
+                        // Consume digits, spaces, hyphens, and parentheses
+                        let endIdx = firstDigitIdx;
+                        while (endIdx < remainder.length) {
+                            const char = remainder.charAt(endIdx);
+                            if (char.match(/[\d\s\-+()]/)) {
+                                endIdx++;
+                            } else {
+                                break;
+                            }
+                        }
+                        const phoneRaw = remainder.substring(firstDigitIdx, endIdx);
+                        phoneNumber = phoneRaw.replace(/[^\d]/g, '');
+                        description = remainder.substring(endIdx).replace(/^[\s,.:;!?-]+/, '').trim();
+                    } else {
+                        description = remainder.trim();
+                    }
+                } else {
+                    // Fallback if no phone prefix is found: look for first digits sequence as phone number
+                    const digitMatch = text.substring(nameStart).match(/\d+/);
+                    if (digitMatch) {
+                        const phoneStart = text.indexOf(digitMatch[0], nameStart);
+                        citizenName = text.substring(nameStart, phoneStart).trim();
+                        const remainder = text.substring(phoneStart);
+                        let endIdx = 0;
+                        while (endIdx < remainder.length) {
+                            const char = remainder.charAt(endIdx);
+                            if (char.match(/[\d\s\-+()]/)) {
+                                endIdx++;
+                            } else {
+                                break;
+                            }
+                        }
+                        const phoneRaw = remainder.substring(0, endIdx);
+                        phoneNumber = phoneRaw.replace(/[^\d]/g, '');
+                        description = remainder.substring(endIdx).replace(/^[\s,.:;!?-]+/, '').trim();
+                    } else {
+                        citizenName = text.substring(nameStart).trim();
+                    }
+                }
+            } else {
+                // Fallback: check if "citizen:" is present
+                const citizenIndex = lower.indexOf("citizen:");
+                if (citizenIndex !== -1) {
+                    const nameStart = citizenIndex + "citizen:".length;
+                    const dotIndex = lower.indexOf(".", nameStart);
+                    if (dotIndex !== -1) {
+                        citizenName = text.substring(nameStart, dotIndex).trim();
+                        description = text.substring(dotIndex + 1).trim();
+                    } else {
+                        citizenName = text.substring(nameStart).trim();
+                    }
+                }
+            }
+            
+            // Strip quotes and trailing pronouns from name
+            citizenName = citizenName.replace(/['"]/g, '').trim();
+            citizenName = citizenName.replace(/\s+(and|my|is|i|i am|with|contact)$/i, "").trim();
+            if (!citizenName) {
+                citizenName = "Voice Caller";
+            }
+
+            // Extract Urgency
+            let urgency = "MEDIUM";
+            const descLower = description.toLowerCase();
+            if (descLower.includes("critical") || descLower.includes("danger") || descLower.includes("dying") || descLower.includes("flood") || descLower.includes("severe") || descLower.includes("earthquake") || descLower.includes("bhukamp") || descLower.includes("baad")) {
+                urgency = "CRITICAL";
+            } else if (descLower.includes("help") || descLower.includes("hurt") || descLower.includes("accident") || descLower.includes("urgent") || descLower.includes("high") || descLower.includes("fire") || descLower.includes("aag") || descLower.includes("durghatna") || descLower.includes("madad")) {
+                urgency = "HIGH";
+            } else if (descLower.includes("minor") || descLower.includes("low")) {
+                urgency = "LOW";
+            }
+            
+            // Extract Coordinates from description
+            let lat = "";
+            let lon = "";
+            const coordMatch = description.match(/(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/) || 
+                               description.match(/latitude\s*(-?\d+\.\d+).*?longitude\s*(-?\d+\.\d+)/i);
+            if (coordMatch) {
+                lat = parseFloat(coordMatch[1]);
+                lon = parseFloat(coordMatch[2]);
+            }
+            
+            return { citizenName, phoneNumber, urgency, lat, lon, description };
+        }
+
+        // Autofill button click listener
+        document.getElementById('btn-autofill-voice').addEventListener('click', async () => {
+            // Clear any previous auto-submit timers
+            if (submitTimeout) {
+                clearTimeout(submitTimeout);
+                submitTimeout = null;
+            }
+            if (autoSubmitInterval) {
+                clearInterval(autoSubmitInterval);
+                autoSubmitInterval = null;
+            }
+            const transcript = document.getElementById('dictation-transcript').textContent;
+            if (!transcript || transcript.startsWith("No dictation")) return;
+
+            playPingSound(523.25, 0.15);
+            setTimeout(() => playPingSound(659.25, 0.15), 100);
+
+            let textToParse = transcript;
+
+            // Auto-detect Hindi (Devanagari characters) and translate via Google Translate free API or backend fallback
+            if (transcript.match(/[\u0900-\u097F]/)) {
+                const autofillBtn = document.getElementById('btn-autofill-voice');
+                autofillBtn.disabled = true;
+                const originalHtml = autofillBtn.innerHTML;
+                autofillBtn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> Translating Hindi...`;
+                
+                let translated = "";
+                try {
+                    // Try direct Google Translate free API first
+                    const directUrl = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=hi&tl=en&dt=t&q=${encodeURIComponent(transcript)}`;
+                    const response = await fetch(directUrl);
+                    if (response.ok) {
+                        const data = await response.json();
+                        if (data && data[0]) {
+                            translated = data[0].map(x => x[0]).join('').trim();
+                        }
+                    }
+                } catch (err) {
+                    console.warn("Direct Google translation failed, falling back to backend...", err);
+                }
+
+                // Fallback to backend translate API if direct call failed or returned empty
+                if (!translated) {
+                    try {
+                        const response = await fetch(BACKEND_URL + '/api/v1/voice/translate', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ text: transcript })
+                        });
+                        if (response.ok) {
+                            const data = await response.json();
+                            if (data.translatedText) {
+                                translated = data.translatedText;
+                            }
+                        }
+                    } catch (err) {
+                        console.error("Backend translation fallback failed", err);
+                    }
+                }
+
+                if (translated) {
+                    textToParse = translated;
+                    document.getElementById('dictation-transcript').innerHTML = 
+                        `<span style="color: var(--text-secondary); font-size: 0.75rem;">Hindi: ${escapeHtml(transcript)}</span><br>` +
+                        `<span style="color: var(--accent-glowing);">Translated: ${escapeHtml(textToParse)}</span>`;
+                }
+
+                autofillBtn.disabled = false;
+                autofillBtn.innerHTML = originalHtml;
+            }
+
+            const parsed = parseVoiceTranscript(textToParse);
+
+            // GUARD ON: Prevent input event listeners from cancelling the auto-submit timer during programmatic fill
+            isAutoSubmitting = true;
+
+            // Populate forms with fallback validation support
+            if (parsed.citizenName) {
+                document.getElementById('citizenName').value = parsed.citizenName;
+            } else if (!document.getElementById('citizenName').value) {
+                document.getElementById('citizenName').value = 'Voice Caller';
+            }
+
+            if (parsed.phoneNumber) {
+                document.getElementById('phoneNumber').value = parsed.phoneNumber;
+            } else if (!document.getElementById('phoneNumber').value) {
+                document.getElementById('phoneNumber').value = '9999999999';
+            }
+
+            if (parsed.urgency) {
+                document.getElementById('urgencyLevel').value = parsed.urgency;
+            }
+
+            if (parsed.description) {
+                document.getElementById('description').value = parsed.description;
+            } else if (!document.getElementById('description').value) {
+                document.getElementById('description').value = textToParse || 'Voice emergency triage';
+            }
+
+            // Autofill default coordinates if missing
+            if (parsed.lat) {
+                document.getElementById('latitude').value = parsed.lat;
+            } else if (!document.getElementById('latitude').value) {
+                document.getElementById('latitude').value = '12.9716';
+            }
+            if (parsed.lon) {
+                document.getElementById('longitude').value = parsed.lon;
+            } else if (!document.getElementById('longitude').value) {
+                document.getElementById('longitude').value = '77.5946';
+            }
+
+            // GUARD OFF: Re-enable cancellation from genuine user input
+            isAutoSubmitting = false;
+
+            // Trigger visual temp marker for coordinates
+            const finalLat = parseFloat(document.getElementById('latitude').value);
+            const finalLon = parseFloat(document.getElementById('longitude').value);
+            if (!isNaN(finalLat) && !isNaN(finalLon)) {
+                if (tempMarker) {
+                    map.removeLayer(tempMarker);
+                }
+                const customIcon = L.divIcon({
+                    html: `<div class="map-marker temp-report-marker"></div>`,
+                    className: '',
+                    iconSize: [14, 14],
+                    iconAnchor: [7, 7]
+                });
+                tempMarker = L.marker([finalLat, finalLon], { icon: customIcon }).addTo(map);
+                tempMarker.bindPopup(`⚡ Location: ${finalLat}, ${finalLon}`).openPopup();
+                map.setView([finalLat, finalLon], 14);
+            }
+
+            triggerEventToast("Dictated details extracted successfully!");
+            switchFormTab('distress');
+
+            // === BULLETPROOF AUTO-SUBMIT: Uses isolated timer that NOTHING can cancel ===
+            // Kill any previous hard timer
+            if (_hardAutoSubmitTimer) {
+                clearTimeout(_hardAutoSubmitTimer);
+                _hardAutoSubmitTimer = null;
+            }
+            if (_hardCountdownInterval) {
+                clearInterval(_hardCountdownInterval);
+                _hardCountdownInterval = null;
+            }
+
+            const banner = document.getElementById('auto-submit-banner');
+            const bannerText = document.getElementById('auto-submit-banner-text');
+            const bannerIcon = document.getElementById('auto-submit-banner-icon');
+            
+            let countdown = AUTO_SUBMIT_DELAY / 1000;
+            if (banner) {
+                banner.style.display = 'flex';
+                banner.style.background = 'rgba(59, 130, 246, 0.05)';
+                banner.style.borderColor = 'rgba(59, 130, 246, 0.15)';
+                banner.style.color = 'var(--accent-glowing)';
+                if (bannerIcon) bannerIcon.className = 'fa-solid fa-clock';
+                if (bannerText) bannerText.textContent = `Submitting in ${countdown.toFixed(1)}s...`;
+            }
+
+            console.log(`Auto-submit timer starting: ${countdown}s countdown`);
+            
+            // Countdown display
+            _hardCountdownInterval = setInterval(() => {
+                countdown -= 0.1;
+                if (countdown <= 0) {
+                    clearInterval(_hardCountdownInterval);
+                    _hardCountdownInterval = null;
+                } else if (bannerText) {
+                    bannerText.textContent = `Submitting in ${Math.max(0, countdown).toFixed(1)}s...`;
+                }
+            }, 100);
+
+            _hardAutoSubmitTimer = setTimeout(async () => {
+                if (_hardCountdownInterval) {
+                    clearInterval(_hardCountdownInterval);
+                    _hardCountdownInterval = null;
+                }
+                if (bannerText) bannerText.textContent = 'Submitting report...';
+                try {
+                    await submitRaiseForm();
+                } catch (err) {
+                    console.error('Auto-submit failed:', err);
+                }
+                _hardAutoSubmitTimer = null;
+                if (banner) banner.style.display = 'none';
+            }, AUTO_SUBMIT_DELAY);
+        });
+
+        // Enable Autofill button on edit/paste in transcript box
+        const transcriptDiv = document.getElementById('dictation-transcript');
+        const autofillBtn = document.getElementById('btn-autofill-voice');
+        
+        transcriptDiv.addEventListener('input', () => {
+            const text = transcriptDiv.textContent.trim();
+            if (text && !text.startsWith("No dictation") && !text.startsWith("Web Speech") && !text.startsWith("Listening")) {
+                autofillBtn.disabled = false;
+            } else {
+                autofillBtn.disabled = true;
+            }
+        });
+
+        transcriptDiv.addEventListener('focus', function() {
+            const text = this.textContent.trim();
+            if (text.startsWith("No dictation") || text.startsWith("Web Speech") || text.startsWith("Speech recognition error")) {
+                this.textContent = "";
+            }
+        });
+
+        // Voice Triage Simulation Form Submit
+        document.getElementById('voice-simulation-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const btn = document.getElementById('btn-sim-voice');
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> Dispatching call to RabbitMQ...`;
+
+            const simLatVal = document.getElementById('simLat').value.trim();
+            const simLonVal = document.getElementById('simLon').value.trim();
+
+            const payload = {
+                fromNumber: document.getElementById('simFrom').value.trim(),
+                callSid: "CA_SIM_" + Math.floor(Math.random() * 1000000),
+                audioUrl: "https://example.com/audio/simulated_" + Date.now() + ".wav",
+                speechResult: document.getElementById('simSpeech').value.trim(),
+                carrierLatitude: simLatVal !== "" ? parseFloat(simLatVal) : null,
+                carrierLongitude: simLonVal !== "" ? parseFloat(simLonVal) : null
+            };
+
+            try {
+                const response = await fetch(BACKEND_URL + '/api/v1/voice/simulate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (response.ok) {
+                    triggerEventToast("Simulated voice report submitted successfully!");
+                    document.getElementById('simSpeech').value = "Citizen: Rajesh. Help, there is a severe flood here. High urgency.";
+                    document.getElementById('simLat').value = "";
+                    document.getElementById('simLon').value = "";
+                } else {
+                    triggerEventToast("Voice simulation controller rejected request.", "distress");
+                }
+            } catch (err) {
+                console.error(err);
+                triggerEventToast("Network error simulating voice call.", "distress");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fa-solid fa-phone-slash"></i> Trigger Simulated Call`;
+            }
+        });
+
+        // Browser Geolocation auto-detection
+        function autoDetectBrowserLocation(focus = true) {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        const lat = parseFloat(position.coords.latitude.toFixed(6));
+                        const lon = parseFloat(position.coords.longitude.toFixed(6));
+                        
+                        document.getElementById('latitude').value = lat;
+                        document.getElementById('longitude').value = lon;
+                        document.getElementById('respLatitude').value = lat;
+                        document.getElementById('respLongitude').value = lon;
+                        
+                        if (focus) {
+                            if (tempMarker) {
+                                map.removeLayer(tempMarker);
+                            }
+                            const customIcon = L.divIcon({
+                                html: `<div class="map-marker temp-report-marker"></div>`,
+                                className: '',
+                                iconSize: [14, 14],
+                                iconAnchor: [7, 7]
+                            });
+                            tempMarker = L.marker([lat, lon], { icon: customIcon }).addTo(map);
+                            tempMarker.bindPopup("⚡ Geolocation auto-detected!").openPopup();
+                            map.setView([lat, lon], 14);
+                            triggerEventToast("Location auto-detected successfully!");
+                            playPingSound(659.25, 0.1);
+                        }
+                    },
+                    (error) => {
+                        console.warn("Geolocation query failed/denied: " + error.message);
+                    },
+                    { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
+                );
+            } else {
+                console.warn("Browser Geolocation not supported.");
+            }
+        }
+
+        document.getElementById('btn-gps-detect').addEventListener('click', () => {
+            playPingSound(880.0, 0.05);
+            autoDetectBrowserLocation(true);
+            cancelAutoSubmit();
+        });
+
+        // Note: input event listeners on form fields removed — they were cancelling auto-submit.
+        // Users can cancel auto-submit via the explicit Cancel button on the banner.
+
+        // Listen for browser Geolocation permission status changes dynamically
+        function watchLocationPermission() {
+            if (navigator.permissions && navigator.permissions.query) {
+                navigator.permissions.query({ name: 'geolocation' }).then((permissionStatus) => {
+                    permissionStatus.onchange = () => {
+                        console.log("Geolocation permission state changed to: " + permissionStatus.state);
+                        if (permissionStatus.state === 'granted') {
+                            autoDetectBrowserLocation(true);
+                        }
+                    };
+                }).catch(err => {
+                    console.warn("Permissions API query failed: ", err);
+                });
+            }
+        }
+
+        // One-Click Specialized CAD Demo Simulator (spawns 3 specialized units + 3 matched incidents)
+        async function runLiveDemoSimulation() {
+            const btn = document.getElementById('btn-demo-scenario');
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> Loading...`;
+            }
+            try {
+                const demoUnits = [
+                    { name: 'Medic Alpha-1', responderType: 'AMBULANCE', status: 'AVAILABLE', latitude: 12.9740, longitude: 77.6030, coverageRadiusKm: 25.0 },
+                    { name: 'Fire Engine Bravo-2', responderType: 'FIRE_ENGINE', status: 'AVAILABLE', latitude: 12.9380, longitude: 77.6240, coverageRadiusKm: 25.0 },
+                    { name: 'Patrol Charlie-3', responderType: 'POLICE', status: 'AVAILABLE', latitude: 12.9790, longitude: 77.6410, coverageRadiusKm: 25.0 }
+                ];
+                for (const unit of demoUnits) {
+                    await fetch(`${API_RESPONDERS}/register`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(unit)
+                    });
+                }
+
+                const demoIncidents = [
+                    { name: 'Priya Patel', phone: '+91-98451-23456', description: 'Cardiac emergency: patient collapsed with breathing difficulty near MG Road.', urgency: 'CRITICAL', latitude: 12.9750, longitude: 77.6050 },
+                    { name: 'Amit Kumar', phone: '+91-98123-45678', description: 'Commercial structure fire and thick smoke at Koramangala 5th Block.', urgency: 'CRITICAL', latitude: 12.9350, longitude: 77.6200 },
+                    { name: 'Karan Verma', phone: '+91-98765-11223', description: 'Security threat and robbery reported near Indiranagar 100ft Road.', urgency: 'HIGH', latitude: 12.9780, longitude: 77.6400 }
+                ];
+                for (const inc of demoIncidents) {
+                    await fetch(`${API_BASE}/raise`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(inc)
+                    });
+                }
+
+                triggerEventToast('Sample data loaded: 3 units and 3 incidents added.', 'responder');
+                await fetchGridData();
+            } catch (err) {
+                console.error('Sample data load failed:', err);
+                triggerEventToast('Failed to load sample data.', 'distress');
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = `<i class="fa-solid fa-database" style="color: var(--accent-blue);"></i> Load Sample Data`;
+                }
+            }
+        }
+
         // Boot
         window.addEventListener('DOMContentLoaded', () => {
             initMap();
             fetchGridData();
             connectWebSocket(); 
+            // Watch for Geolocation permission state changes
+            watchLocationPermission();
+            // Automatically auto-fill coordinates on boot (focusing popup/map view)
+            autoDetectBrowserLocation(true);
+
+            // Real-time automatic background polling every 3 seconds to update all EOC feeds, counters, and map markers without refresh
+            setInterval(() => {
+                fetchGridData();
+            }, 3000);
         });
     </script>
 </body>
