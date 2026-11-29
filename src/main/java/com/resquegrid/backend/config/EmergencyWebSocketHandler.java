@@ -1,5 +1,7 @@
 package com.resquegrid.backend.config;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
@@ -19,6 +21,7 @@ import java.util.concurrent.Executors;
 @Component
 public class EmergencyWebSocketHandler extends TextWebSocketHandler {
 
+    private static final Logger logger = LoggerFactory.getLogger(EmergencyWebSocketHandler.class);
     private final Set<WebSocketSession> sessions = new CopyOnWriteArraySet<>();
     
     // Explicitly leverage Java 21 Virtual Threads for high-concurrency broadcasts.
@@ -52,7 +55,7 @@ public class EmergencyWebSocketHandler extends TextWebSocketHandler {
                             session.sendMessage(textMessage);
                         }
                     } catch (IOException e) {
-                        System.err.println("Failed to send WebSocket broadcast: " + e.getMessage());
+                        logger.warn("Failed to send WebSocket broadcast to session {}: {}", session.getId(), e.getMessage());
                     }
                 });
             }
